@@ -471,7 +471,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
         elif aid == "wp_sword":
             self.wp_gain_tears(u, cost)
         elif aid == "wp_dawn_d":
-            self.wp_gain_coffin(u, cost)
+            extra = {"wp_dd_2": 3, "wp_dd_3": 5}.get(sk["kind"], 0) if w["coffin_pre"] <= 20 else 0
+            self.wp_gain_coffin(u, cost + extra)      # 스킬 2·3: 사용 시 관이 20 이하면 추가 획득
         elif aid == "wp_dawn_h" and sk["kind"] != "wp_dh_3b":
             w["fire"] = min(WP_COFFIN_MAX, w["fire"] + cost)
             self.fx_number(u.id, "새벽불 +%d" % cost, WP_DAWN, 14, dy=-12)
