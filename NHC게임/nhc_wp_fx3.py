@@ -96,7 +96,7 @@ class WalpurgisFx3Mixin:
         self.root.after(int(dur * 900), lambda: self._wp_ring(tx, ty, 8, 50 * big, PK, 0.3, 4))
 
     # ---------------- 잔향·외로움 ----------------
-    def _wp_cylinder(self, u, eject=6, reload=False, dur=1.0):
+    def _wp_cylinder(self, u, eject=6, reload=False, dur=1.0, loaded=6):
         """리볼버 실린더를 보여주고 탄환이 빠져나간다 (재장전이면 다시 채워진다)."""
         cv = self.canvas
         sx, sy = self.center_of(u.id)
@@ -114,13 +114,17 @@ class WalpurgisFx3Mixin:
             for j in range(6):
                 a = -math.pi / 2 + math.tau * j / 6 + p * 2.0
                 px, py = cx + math.cos(a) * r * 0.58, cy + math.sin(a) * r * 0.58
-                t0 = 0.15 + 0.4 * j / 6
-                gone = j < eject and p > t0
-                refilled = reload and p > 0.62 + 0.04 * j
-                cr = 7 * show if (not gone or refilled) else 0
+                k = j - (loaded - eject)
+                ej = 0 <= k and j < loaded
+                t0 = 0.15 + 0.4 * max(k, 0) / 6
+                filled = j < loaded and not (ej and p > t0)
+                if reload and p > 0.62 + 0.04 * j:
+                    filled = True
+                cr = 7 * show
                 cv.coords(chambers[j], px - cr, py - cr, px + cr, py + cr)
-                cv.itemconfig(chambers[j], fill=lerp_color(PK, BG, fade), outline=lerp_color(PK_L, BG, fade))
-                if j < eject and t0 < p < t0 + 0.28:
+                cv.itemconfig(chambers[j], fill=lerp_color(PK if filled else "#0B0F20", BG, fade),
+                              outline=lerp_color(PK_L if filled else "#3A4470", BG, fade))
+                if ej and t0 < p < t0 + 0.28:
                     q = (p - t0) / 0.28
                     qx, qy = px + (j - 2.5) * 14 * q, py + 70 * q * q + 12 * q
                     cv.coords(casings[j], qx - 5, qy - 5, qx + 5, qy + 5)
@@ -136,7 +140,8 @@ class WalpurgisFx3Mixin:
             mx, my = self._wp_gunbody(u, tg.id, "revolver", 0.5)
             self._wp_shot(mx, my, tx, ty, PK_L, PK)
             self.root.after(100, lambda: self._wp_shot(mx, my, tx, ty, PK_L, SK))
-            self.root.after(260, lambda: self._wp_cylinder(u, 2, False, 0.8))
+            have = max(0, u.wp.get("ammo", 6))
+            self.root.after(260, lambda: self._wp_cylinder(u, min(2, have), False, 0.8, have))
             return 220, 350
         if k == "wp_echo_1b":                              # 6발 난사 → 마지막에 6발 배출 + 재장전
             mx, my = self._wp_gunbody(u, tg.id, "revolver", 0.25)
@@ -148,7 +153,8 @@ class WalpurgisFx3Mixin:
         if k == "wp_echo_2":                               # 리볼버 1발 → 배출 → 크로스보우 2발
             mx, my = self._wp_gunbody(u, tg.id, "revolver", 0.45)
             self._wp_shot(mx, my, tx, ty, PK_L, PK)
-            self.root.after(160, lambda: self._wp_cylinder(u, 1, False, 0.7))
+            have = max(0, u.wp.get("ammo", 6))
+            self.root.after(160, lambda: self._wp_cylinder(u, min(1, have), False, 0.7, have))
 
             def bow():
                 bx, by = self._wp_gunbody(u, tg.id, "crossbow", 0.55)
