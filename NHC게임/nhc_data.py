@@ -859,7 +859,8 @@ WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 #  · 노션에 SP 소모량이 적혀 있지 않은 스킬은 SP 를 쓰지 않는다 (형상 고유 수치가 비용).
 #  · 형상 동작은 nhc_walpurgis.py, 수치는 여기서 고친다.
 # =============================================================================
-WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet"]
+WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet",
+              "wp_dawn_n", "wp_dawn_d", "wp_dawn_h"]
 WP_REGRET_C = "#9AA7B8"
 WP_FIRE = "#FF6A3D"
 WP_RED = "#E5484D"
@@ -879,6 +880,10 @@ WP_TEAR_TURN_CAP = 10       # 깊은 눈물 — 한 턴에 얻을 수 있는 최
 WP_WING_START = 20          # 산나비·죽은나비 전투 시작 수치
 WP_WING_MAX = 20
 WP_PETAL_MAX = 30
+WP_DAWN = "#FF8A2E"       # 새벽사무소 — 주황/불길/노랑/빨강
+WP_DAWN_Y = "#FFD23F"
+WP_DAWN_R = "#E5412D"
+WP_COFFIN_MAX = 30         # 불꽃나비의 관 / 새벽불 최대값
 WP_SHOT_MAX, WP_POD_MAX = 10, 6    # 포자탄 / 포자산탄 최대값
 
 
@@ -1039,15 +1044,75 @@ WP_HORNET_ASPECT = dict(id="wp_hornet", char="H", title="호넷-변조/H", star=
     "   포자가 있는 적을 스킬로 처치하거나, 포자 15 이상인 적에게 스킬 적중 시 충성 페로몬 획득 (최대 3)",
     "   충성 페로몬: 1) 받는 피해 10 감소 2) 스킬 피해 +5 3) 속도 최소값 +1",
 ])
+
+# ---- 새벽사무소 3종 (라이브러리 오브 루이나) — 스티그마 공방제 불꽃 무기 ----
+WP_DAWN_N_SKILLS = [
+    _wp_sk("맹렬한 돌진", 1, "wp_dn_1", 15, "지정한 대상에게 15 피해 / 불안정 밀랍날개: 피해 +15"),
+    _wp_sk("노을빛 검", 3, "wp_dn_2", 10,
+           "3회 적중 (외부 효과로 추가 발동하지 않음) / 매 타 지정한 대상에게 10 피해 / 불안정 밀랍날개: 모든 적에게 적중"),
+    _wp_sk("낙인", 5, "wp_dn_3", 35, "지정한 대상에게 35 피해 · 화상 5 부여 / 이후 격파체력 5 회복"),
+]
+WP_DAWN_N_S3B = _wp_sk("타오르는 일격", 6, "wp_dn_3b", 65,
+                       "불안정 밀랍날개 전용 / 지정한 대상에게 65 피해 · 화상 5 부여 / 이후 격파체력 5 감소")
+WP_DAWN_D_SKILLS = [
+    _wp_sk("여명의 섬광", 1, "wp_dd_1", 15, "지정한 대상에게 15 피해 / 불꽃나비의 관 20 이상: 피해 +10"),
+    _wp_sk("나비 베기", 3, "wp_dd_2", 25, "지정한 대상에게 25 피해 / 관 10당 피해 +10 (최대 +20)"),
+    _wp_sk("사출", 6, "wp_dd_3", 35, "지정한 대상에게 35 피해 / 관 10당 피해 +5 (최대 +15)"),
+]
+WP_DAWN_D_S1B = _wp_sk("연계", 0, "wp_dd_1b", 10,
+                       "SP 소모/획득 없음 / 지정한 대상에게 10 피해 / 관이 10 이하면 5 획득")
+WP_DAWN_D_S3B = _wp_sk("사출-정오", 6, "wp_dd_3b", 15,
+                       "무작위 대상에게 5회 적중 (처음은 지정한 대상) / 매 타 15 피해 · 화상 2 부여")
+WP_DAWN_D_DIS = _wp_sk("정오의 해체", 0, "wp_dd_dis", 15,
+                       "방어로 취급되지 않음 · SP 소모/획득 없음 / 무작위 대상에게 5회 적중 (처음은 지정한 대상) / "
+                       "1~4타: 15 피해 · 화상 3 / 5타: 20 피해 + 고정 격파피해 15 / 이후 관 전부 제거")
+WP_DAWN_H_SKILLS = [
+    _wp_sk("여명의 섬광", 1, "wp_dh_1", 15, "지정한 대상에게 15 피해 · 화상 2 부여 / 새벽불 20 이상: 피해 +5"),
+    _wp_sk("노을빛 검", 3, "wp_dh_2", 25, "지정한 대상에게 25 피해 · 화상 3 부여 / 새벽불 20 이상: 피해 +10"),
+    _wp_sk("새벽을 가르는 검", 6, "wp_dh_3", 55,
+           "지정한 대상에게 55 피해 · 화상 5 부여 / 새벽불 20 이상: 화상 +2 · 피해 +10"),
+]
+WP_DAWN_H_S3B = _wp_sk("새벽녘", 6, "wp_dh_3b", 20,
+                       "새벽불을 얻지 않음 / 모든 적에게 총 4회 적중 (외부 효과로 추가 적중 불가) / "
+                       "1타: 20 피해 · 화상 1 / 2타: 15 피해 / 3타: 15 피해 · 화상 3 / 4타: 20 피해 + 대상 화상×2 고정 체력피해 / 이후 새벽불 전부 소비")
+WP_DAWN_N_ASPECT = dict(id="wp_dawn_n", char="N", title="새벽 사무소 해결사/N", star=3, desc=_WAL_TAG,
+                        skills=WP_DAWN_N_SKILLS, theme="wal", aux=[WP_DAWN_N_S3B], tip=[
+    "패시브: 불안정한 자아의 껍질",
+    "   턴 시작 시 격파체력이 50 이상이면 10 감소하고 [불안정 밀랍날개] 상태가 됨 · 매턴 격파체력 2 감소",
+    "   격파되면 상태 해제 · 조건을 다시 충족하면 2턴 후 재전환",
+    "   아군이나 자신이 적을 처치하면 격파체력 10 회복 · 불안정 밀랍날개 중 스킬 3 → 스킬 3-2",
+    "   불안정 밀랍날개: 모든 스킬의 추가효과 발동 · 스킬 적중 시 화상 4 부여(턴당 1회)",
+])
+WP_DAWN_D_ASPECT = dict(id="wp_dawn_d", char="D", title="새벽사무소 해결사/D", star=3, desc=_WAL_TAG,
+                        skills=WP_DAWN_D_SKILLS, theme="wal", aux=[WP_DAWN_D_S1B, WP_DAWN_D_S3B, WP_DAWN_D_DIS], tip=[
+    "기본효과: 선배 — 새벽 사무소 해결사/N 과 함께 전투하면 N 이 [정오] 획득",
+    "   이 형상이 사망하면 N 은 [고독한 정오]로 변경",
+    "패시브: 포이어팔터 [스티그마 공방]",
+    "   전투 시작 시 불꽃나비의 관 0 · 스킬 SP 소비량만큼 관 획득 (최대 30)",
+    "   관 30: 스킬 3 → 스킬 3-2 · 수비행동 방어 → [정오의 해체]",
+    "   새벽사무소 형상을 사용한 아군이 적에게 스킬 적중 시 스킬 1-2 사용(턴당 최대 2회)",
+])
+WP_DAWN_H_ASPECT = dict(id="wp_dawn_h", char="H", title="새벽사무소 대표/H", star=3, desc=_WAL_TAG,
+                        skills=WP_DAWN_H_SKILLS, theme="wal", aux=[WP_DAWN_H_S3B], tip=[
+    "기본효과: 새벽 사무소 — 새벽사무소 형상이 3인 이상 참여하면",
+    "   모든 새벽사무소 형상이 [새벽사무소 3] 획득 · [작열지대] 활성화",
+    "   해결사/N 이 함께하면 [새벽에서 노을로] 부여 · 대표가 사망하면 [타오르는 노을]",
+    "   작열지대: 화상이 발동해도 전부 제거되지 않고 수치/2 만큼만 감소",
+    "   새벽사무소: 자신의 공격이 적중하면 수치만큼 화상 부여 (일반 공격 포함)",
+    "패시브: 모르겐포이어 [스티그마 공방]",
+    "   전투 시작 시 새벽불 0 · 스킬 SP 소비량만큼 획득 (최대 30) · 30이면 스킬 3 → 스킬 3-2",
+    "   새벽사무소 형상이 적에게 스킬을 사용하면 스킬 1로 공격(턴당 1회)",
+])
 WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
-               WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT]
+               WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT,
+               WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT]
 ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS
 GACHA_BANNERS = [
     dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
     dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
          sub="★★★ 은 거미집 형상 4종만 등장한다"),
     dict(id="wal", name="특별해석 {발푸르기스의 밤}", color=WAL_COLOR,
-         sub="★★★ 은 로보토미 코퍼레이션 형상 8종만 등장한다"),
+         sub="★★★ 은 로보토미 코퍼레이션 형상 11종만 등장한다"),
 ]
 BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
 
@@ -1220,6 +1285,24 @@ WAL_EFFECTS = [
     dict(id="wp_pod", cat="gauge", name="포자산탄", color=WP_SPORE, scope="호넷-변조/H",
          desc="전투 시작 시 6 / 스킬 2·3 에서 소모 / 소모 시 화상 3 · 포자 2 부여 / 최대값 6 / "
               "포자탄과 포자산탄이 모두 0이면 시전 중단, 다음턴 격파체력 3 감소 후 전부 획득"),
+    # ---- 새벽사무소 ----
+    dict(id="wp_wax", cat="buff", name="불안정 밀랍날개", color=WP_DAWN, scope="새벽 사무소 해결사/N",
+         desc="턴 시작 시 격파체력 50 이상이면 10 감소하고 진입 / 매턴 격파체력 2 감소 / 격파되면 해제, 조건 충족 시 2턴 후 재전환 / "
+              "모든 스킬의 추가효과 발동 · 스킬 적중 시 화상 4 부여(턴당 1회)"),
+    dict(id="wp_noon", cat="buff", name="정오 / 고독한 정오", color=WP_DAWN_Y, scope="새벽사무소 해결사/D",
+         desc="새벽 사무소 해결사/D 와 함께 전투하면 N 이 [정오] / D 가 사망하면 [고독한 정오]"),
+    dict(id="wp_dusk", cat="buff", name="새벽에서 노을로 / 타오르는 노을", color=WP_DAWN_R, scope="새벽사무소 대표/H",
+         desc="새벽사무소 형상 3인 이상 + 해결사/N 이 함께하면 N 에게 부여 / 대표가 사망하면 [타오르는 노을] / "
+              "해결사/N 이 [고독한 정오]와 [타오르는 노을]을 가지면 스킬 3-2 가 [다시 타오르는 일격]으로 변경"),
+    dict(id="wp_dawnoffice", cat="buff", name="새벽사무소", color=WP_DAWN, scope="새벽사무소 대표/H",
+         desc="새벽사무소 형상 3인 이상 참여 시 모두 3 획득 / 자신의 공격이 적중하면 수치만큼 화상 부여 (일반 공격 포함)"),
+    dict(id="wp_blaze", cat="buff", name="작열지대", color=WP_DAWN_R, scope="새벽사무소 대표/H",
+         desc="새벽사무소 형상 3인 이상 참여 시 활성화 / 화상이 발동해도 전부 제거되지 않고 수치/2 만큼만 감소 / 필드가 불타듯 일렁인다"),
+    dict(id="wp_coffin", cat="gauge", name="불꽃나비의 관", color=WP_DAWN_Y, scope="새벽사무소 해결사/D",
+         desc="전투 시작 시 0 / 스킬 SP 소비량만큼 획득 / 최대값 30 / 스킬 1·2·3 강화 · "
+              "30이면 스킬 3-2 · 방어 대신 정오의 해체 / 사용 후 소비"),
+    dict(id="wp_dawnfire", cat="gauge", name="새벽불", color=WP_DAWN, scope="새벽사무소 대표/H",
+         desc="전투 시작 시 0 / 스킬 SP 소비량만큼 획득 / 최대값 30 / 20 이상이면 스킬 강화 · 30이면 스킬 3-2 / 새벽녘 사용 후 전부 소비"),
 ]
 THEMES["wal"].update(effects=WAL_EFFECTS, cats=WAL_EFFECT_CATS)
 MENU_PAGES = ["menu"] + ["menu_" + _k for _k in THEMES]    # 서재 페이지 순서 (← →)

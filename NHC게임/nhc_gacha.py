@@ -405,7 +405,7 @@ class GachaMixin:
                          bold=True, anchor="center")
                 self.buttons.append(dict(x=cx, y=py + 142, w=chip_w, h=30, key=("gsp", i), cb=lambda: None))
         elif self.gacha_banner == "wal":
-            chip_w = (iw - 246 - 7 * 4) / 8.0
+            chip_w = (iw - 246 - (len(WAL_ASPECTS) - 1) * 4) / float(len(WAL_ASPECTS))
             for i, a in enumerate(WAL_ASPECTS):
                 cx = ix + 246 + i * (chip_w + 4)
                 owned = a["id"] in self.owned_aspects

@@ -1167,13 +1167,14 @@ class AdminAspectsMixin:
             return False
         for u in burned:
             n = u.burn
-            u.burn = 0
+            u.burn = (n // 2) if (u.side == "enemy" and self.wp_blaze()) else 0     # 작열지대 — 수치/2 만큼만 감소
             n += self.wp_black_tick(u, n)
             u.hp = max(0, u.hp - n)
             self.fx_number(u.id, "-%d" % n, BS_FIRE, 22)
             self.fx_particles(u.id, BS_FIRE, n=14, spread=90, dur=0.5, size=3)
             self.shakes[u.id] = 0.2
-            self.log("[화상] %s이(가) 화상으로 %d 피해를 입었다. 화상이 사라졌다." % (u.name, n), BS_FIRE)
+            self.log("[화상] %s이(가) 화상으로 %d 피해를 입었다. %s" % (
+                u.name, n, "작열지대 — 화상이 절반만 줄었다." if u.burn else "화상이 사라졌다."), BS_FIRE)
             if not u.alive:
                 self.log("%s이(가) 전투불능 상태가 됐다." % u.name, TXT)
                 if u.side == "enemy":
@@ -1183,6 +1184,7 @@ class AdminAspectsMixin:
                     self.drop_loot(u, queued)
                     for msg, color in queued:
                         self.log(msg, color)
+                    self.wp_on_kill()
         self.render()
         return self.check_end()
 

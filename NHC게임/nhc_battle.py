@@ -1094,6 +1094,15 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
     def choose_guard(self):
         if self.state != "plan" or self.busy or not self.acting:
             return
+        u = self.acting
+        if u.aspect_id == "wp_dawn_d" and u.wp and u.wp["coffin"] >= WP_COFFIN_MAX:
+            alive = [e for e in self.enemies() if e.alive]
+            if alive:                                  # 불꽃나비의 관 30 — 방어 대신 정오의 해체
+                tg = random.choice(alive)
+                u.plan = dict(type="skill", idx=-1, skill=WP_DAWN_D_DIS, target=tg.id)
+                self.log("%s: [정오의 해체] 발동 지정 → %s" % (u.name, tg.name), WP_DAWN_Y)
+                self.next_ally_plan()
+                return
         self.apply_guard(self.acting)
         self.acting.plan = dict(type="guard")
         self.fx_stance(self.acting.id, HEAL)
@@ -1309,9 +1318,13 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 return
             dmg = u.normal_dmg if u.side == "enemy" else (10 + self.aug_atk_bonus)
             self.fx_hit(t.id)
-            self.apply_damage(u, t, dmg, "hit",
-                              lambda d: (self.log("%s의 기본 공격! %s에게 %d 피해." % (u.name, t.name, d), DMG),
-                                         done()))
+
+            def _normal_cb(d):
+                self.log("%s의 기본 공격! %s에게 %d 피해." % (u.name, t.name, d), DMG)
+                if d > 0 and t.alive and self.wp_dawn_stack(u):
+                    self.wp_burn(t, self.wp_dawn_stack(u))      # 새벽사무소 — 일반 공격에도 화상
+                done()
+            self.apply_damage(u, t, dmg, "hit", _normal_cb)
             return
 
         if ptype == "eaoe":
@@ -2561,6 +2574,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self.aspect_shards += 10
                 queued.append(("적 처치 보상: 조각 +10 (보유 %d개)" % self.aspect_shards, SPC))
                 self.fx_number(target.id, "+10 조각", SPC, 18, dy=-24)
+                self.wp_on_kill()
                 self.drop_loot(target, queued)
                 if attacker is not None and self.is_oracle(attacker):
                     self.or_mission(attacker, "적 처치")

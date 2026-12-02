@@ -37,7 +37,16 @@ class WalpurgisMixin(WalpurgisFxMixin):
             w = dict(ammo=6, petal=0, a1b_round=None, a3b_round=None)
         elif aid == "wp_hornet":
             w = dict(shot=WP_SHOT_MAX, pod=WP_POD_MAX, ph=0, brk_pending=0)
+        elif aid == "wp_dawn_n":
+            w = dict(wax=False, wax_cd=0, wax_burn_round=None)
+        elif aid == "wp_dawn_d":
+            w = dict(coffin=0, coffin_pre=0, trig_round=None, trig_n=0)
+        elif aid == "wp_dawn_h":
+            w = dict(fire=0, fire_pre=0, trig_round=None)
         u.wp = w
+        if aid == "wp_dawn_h" and self.wp_blaze():
+            self._blaze_on = False
+            self.wp_blaze_loop()
 
     def wp_clear(self, u):
         u.wp = {}
@@ -47,9 +56,46 @@ class WalpurgisMixin(WalpurgisFxMixin):
                             t.bloom_turns > 0, t.speed_minus > 0, t.fate_turns > 0) if c)
         return n + sum(1 for v in t.wp_d.values() if v > 0)
 
+    # ---------------- 새벽사무소 ----------------
+    def wp_dawn_units(self):
+        return [a for a in self.__dict__.get("units", {}).values()
+                if a.side == "ally" and a.aspect_id in ("wp_dawn_n", "wp_dawn_d", "wp_dawn_h")]
+
+    def wp_dawn_active(self):
+        """새벽사무소 형상 3인 이상 참여 — 새벽사무소 3 · 작열지대."""
+        return len(self.wp_dawn_units()) >= 3
+
+    def wp_dawn_stack(self, u):
+        return 3 if self.wp_id(u) in ("wp_dawn_n", "wp_dawn_d", "wp_dawn_h") and self.wp_dawn_active() else 0
+
+    def wp_blaze(self):
+        return self.wp_dawn_active()
+
+    def wp_dawn_find(self, aid):
+        return next((a for a in self.wp_dawn_units() if a.aspect_id == aid), None)
+
+    def wp_wax_check(self, u):
+        w = u.wp
+        if w["wax"] and u.broken:
+            w["wax"], w["wax_cd"] = False, 2
+            self.log("[불안정 밀랍날개] %s의 격파로 상태가 해제됐다." % u.name, WP_DAWN)
+
     def wp_skills(self, u):
         aid, w = self.wp_id(u), u.wp
         sk = list(u.skills)
+        if aid == "wp_dawn_n" and w["wax"]:
+            d, h = self.wp_dawn_find("wp_dawn_d"), self.wp_dawn_find("wp_dawn_h")
+            s3 = dict(WP_DAWN_N_S3B)
+            if d is not None and not d.alive and h is not None and not h.alive:
+                s3["name"] = "다시 타오르는 일격"
+            sk[2] = s3
+            return sk
+        if aid == "wp_dawn_d" and w["coffin"] >= WP_COFFIN_MAX:
+            sk[2] = WP_DAWN_D_S3B
+            return sk
+        if aid == "wp_dawn_h" and w["fire"] >= WP_COFFIN_MAX:
+            sk[2] = WP_DAWN_H_S3B
+            return sk
         if aid == "wp_redeye" and w["red"] >= 20 and w["pen"] >= 20 and w["s3b_round"] != self.round:
             sk[2] = WP_REDEYE_S3B
         elif aid == "wp_love":
@@ -121,6 +167,18 @@ class WalpurgisMixin(WalpurgisFxMixin):
                 if w["guard"] > 0:
                     u.shield += min(20, w["guard"] * 2)
                     self.fx_number(u.id, "보호막 +%d" % min(20, w["guard"] * 2), WP_TEAR, 15, dy=-12)
+            elif aid == "wp_dawn_n":
+                if w["wax"]:
+                    self.wp_self_brk(u, 2, "불안정 밀랍날개")
+                    self.wp_wax_check(u)
+                elif not u.broken:
+                    if w["wax_cd"] > 0:
+                        w["wax_cd"] -= 1
+                    if w["wax_cd"] == 0 and u.brk >= 50:
+                        u.brk -= 10
+                        w["wax"] = True
+                        self.fx_number(u.id, "불안정 밀랍날개", WP_DAWN, 15, dy=-12)
+                        self.log("[불안정한 자아의 껍질] %s이(가) [불안정 밀랍날개] 상태가 됐다. (격파체력 -10)" % u.name, WP_DAWN)
             elif aid == "wp_hornet" and w["brk_pending"]:
                 w["brk_pending"] = 0
                 u.brk = max(1, u.brk - 3)
@@ -325,7 +383,74 @@ class WalpurgisMixin(WalpurgisFxMixin):
             hits = [H(15, "T", shot=True)] + [H(15, "R", shot=True) for _ in range(2)]
             hits.append(H(30, "A", pod=True, split=True, spore_fixed=True,
                           end=lambda: w.update(shot=WP_SHOT_MAX, pod=WP_POD_MAX)))
+        elif k.startswith("wp_dn_"):
+            hits = self.wp_plan_dawn_n(u, k, H)
+        elif k.startswith("wp_dd_"):
+            hits = self.wp_plan_dawn_d(u, k, H)
+        elif k.startswith("wp_dh_"):
+            hits = self.wp_plan_dawn_h(u, k, H)
         return hits
+
+    def wp_plan_dawn_n(self, u, k, H):
+        w = u.wp
+        if k == "wp_dn_1":
+            return [H(15 + (15 if w["wax"] else 0))]
+        if k == "wp_dn_2":
+            return [H(10, "A" if w["wax"] else "T") for _ in range(3)]
+
+        def brk_up(n):
+            if u.alive and not u.broken:
+                u.brk = min(u.max_brk, u.brk + n)
+                self.fx_number(u.id, "격파 +%d" % n, HEAL, 14, dy=-30)
+
+        if k == "wp_dn_3":
+            return [H(35, post=lambda tg, d: self.wp_burn(tg, 5), end=lambda: brk_up(5))]
+
+        def hurt():
+            self.wp_self_brk(u, 5, "타오르는 일격")
+            self.wp_wax_check(u)
+        return [H(65, post=lambda tg, d: self.wp_burn(tg, 5), end=hurt)]
+
+    def wp_plan_dawn_d(self, u, k, H):
+        w = u.wp
+        c = w["coffin"]
+        if k == "wp_dd_1":
+            return [H(15 + (10 if c >= 20 else 0))]
+        if k == "wp_dd_1b":
+            return [H(10, end=lambda: (w["coffin"] <= 10) and self.wp_gain_coffin(u, 5))]
+        if k == "wp_dd_2":
+            return [H(25 + min(20, c // 10 * 10))]
+        if k == "wp_dd_3":
+            return [H(35 + min(15, c // 10 * 5))]
+        burn = lambda n: (lambda tg, d: self.wp_burn(tg, n))
+        if k == "wp_dd_3b":
+            return [H(15, "T" if i == 0 else "R", post=burn(2)) for i in range(5)]
+        hits = [H(15, "T" if i == 0 else "R", post=burn(3)) for i in range(4)]
+        hits.append(H(20, "R", brk=15, brk_name="정오의 해체",
+                      end=lambda: (w.__setitem__("coffin", 0), self.log("[불꽃나비의 관] 전부 소비했다.", WP_DAWN_Y))))
+        return hits
+
+    def wp_plan_dawn_h(self, u, k, H):
+        w = u.wp
+        f = w["fire"]
+        hi = f >= 20
+        burn = lambda n: (lambda tg, d: self.wp_burn(tg, n))
+        if k == "wp_dh_1":
+            return [H(15 + (5 if hi else 0), post=burn(2))]
+        if k == "wp_dh_2":
+            return [H(25 + (10 if hi else 0), post=burn(3))]
+        if k == "wp_dh_3":
+            return [H(55 + (10 if hi else 0), post=burn(5 + (2 if hi else 0)))]
+        hits = [H(20, "A", post=burn(1)), H(15, "A"), H(15, "A", post=burn(3)),
+                H(20, "A", fixed_fn=lambda t: t.burn * 2)]
+        hits[-1]["end"] = lambda: (w.__setitem__("fire", 0), self.log("[새벽불] 전부 소비했다.", WP_DAWN))
+        return hits
+
+    def wp_gain_coffin(self, u, n):
+        w = u.wp
+        if n > 0:
+            w["coffin"] = min(WP_COFFIN_MAX, w["coffin"] + n)
+            self.fx_number(u.id, "관 +%d" % n, WP_DAWN_Y, 14, dy=-12)
 
     # ---------------- 실행 ----------------
     def execute_wp(self, u, sk, plan, done):
@@ -337,21 +462,32 @@ class WalpurgisMixin(WalpurgisFxMixin):
         w, aid, cost = u.wp, self.wp_id(u), sk.get("cost", 0)
         hits = self.wp_plan(u, sk)
         col = {"wp_regret": WP_REGRET_C, "wp_bullet": WP_NAVY_L, "wp_redeye": WP_RED, "wp_mourn": WP_WING,
-               "wp_love": WP_LOVE, "wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE}[aid]
+               "wp_love": WP_LOVE, "wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE,
+               "wp_dawn_n": WP_DAWN, "wp_dawn_d": WP_DAWN_Y, "wp_dawn_h": WP_DAWN}[aid]
+        if aid == "wp_dawn_d":
+            w["coffin_pre"] = w["coffin"]
         if aid == "wp_love":
             self.wp_gain_love(u, cost)
         elif aid == "wp_sword":
             self.wp_gain_tears(u, cost)
+        elif aid == "wp_dawn_d":
+            self.wp_gain_coffin(u, cost)
+        elif aid == "wp_dawn_h" and sk["kind"] != "wp_dh_3b":
+            w["fire"] = min(WP_COFFIN_MAX, w["fire"] + cost)
+            self.fx_number(u.id, "새벽불 +%d" % cost, WP_DAWN, 14, dy=-12)
         elif aid == "wp_redeye" and sk["kind"] != "wp_redeye_3b":
             self.wp_split_redeye(u, cost)
         self.log("%s: [%s]!" % (u.name, sk["name"]), col)
-        state = dict(stop=False, used={t.id})
+        state = dict(stop=False, used={t.id}, hit=False)
 
         def finish():
             for h in hits:
                 if "end" in h:
                     h["end"]()
-            self.wp_after_action(u, sk, done)
+            if aid in ("wp_dawn_n", "wp_dawn_d", "wp_dawn_h") and state["hit"] and not plan.get("auto"):
+                self.wp_dawn_chain(u, t, lambda: self.wp_after_action(u, sk, done))
+            else:
+                self.wp_after_action(u, sk, done)
 
         def run(i):
             if i >= len(hits) or not u.alive or state["stop"]:
@@ -424,6 +560,7 @@ class WalpurgisMixin(WalpurgisFxMixin):
 
                 def after(dealt):
                     self.log("   └ %s에게 %d 피해." % (tg.name, dealt), col)
+                    state["hit"] = state["hit"] or dealt > 0
                     self.wp_on_hit(u, tg, dealt, h, nxt)
                 self.apply_damage(u, tg, dmg, "hit", after, skip_defense=bool(h.get("skip_def")))
 
@@ -471,7 +608,16 @@ class WalpurgisMixin(WalpurgisFxMixin):
         if aid == "wp_hornet" and ((not t.alive and spore_before > 0) or (t.alive and t.wp_d.get("spore", 0) >= 15)):
             w["ph"] = min(3, w["ph"] + 1)
             self.log("[충성 페로몬] %d." % w["ph"], WP_SPORE)
+        if self.wp_dawn_stack(u) and t.alive and dealt > 0:
+            self.wp_burn(t, self.wp_dawn_stack(u))
+        if aid == "wp_dawn_n" and w["wax"] and t.alive and w["wax_burn_round"] != self.round and dealt > 0:
+            w["wax_burn_round"] = self.round
+            self.wp_burn(t, 4)
         extras = [h["fixed"]] if h.get("fixed") else []
+        if h.get("fixed_fn") and t.alive:
+            fx_n = h["fixed_fn"](t)
+            if fx_n > 0:
+                extras.append(fx_n)
         if aid == "wp_mourn" and t.alive:
             bf = t.wp_d.get("butterfly", 0)
             if bf > 0:
@@ -488,7 +634,7 @@ class WalpurgisMixin(WalpurgisFxMixin):
         def chain(k):
             if k >= len(extras) or not t.alive:
                 if h.get("brk") and t.alive:
-                    self.ub_break_fixed(t, h["brk"], "멈추지 않는 이야기")
+                    self.ub_break_fixed(t, h["brk"], h.get("brk_name", "멈추지 않는 이야기"))
                 nxt()
                 return
             self.fx_slash(t.id, 1, WP_WING)
@@ -521,6 +667,45 @@ class WalpurgisMixin(WalpurgisFxMixin):
         self.log("%s의 행동 종료 후 [%s] 자동 발동!" % (u.name, auto["name"]), WP_PETAL)
         self.execute_wp(u, auto, dict(target=random.choice(enemies).id),
                         lambda: (fin(), self.schedule(120, done)))
+
+    def wp_dawn_chain(self, u, t, cont):
+        """새벽사무소 형상의 스킬이 적중하면 — 해결사/D 는 스킬 1-2(턴당 2회), 대표/H 는 스킬 1(턴당 1회)."""
+        todo = []
+        for e in self.wp_dawn_units():
+            if e is u or not e.alive or e.broken or not e.wp:
+                continue
+            if e.aspect_id == "wp_dawn_d":
+                if e.wp["trig_round"] != self.round:
+                    e.wp["trig_round"], e.wp["trig_n"] = self.round, 0
+                if e.wp["trig_n"] < 2:
+                    todo.append((e, WP_DAWN_D_S1B))
+            elif e.aspect_id == "wp_dawn_h" and e.wp["trig_round"] != self.round:
+                todo.append((e, e.skills[0]))
+
+        def step(k):
+            alive = [x for x in self.enemies() if x.alive]
+            if k >= len(todo) or not u.alive and False or not alive:
+                cont()
+                return
+            e, sk = todo[k]
+            if not e.alive:
+                step(k + 1)
+                return
+            if e.aspect_id == "wp_dawn_d":
+                e.wp["trig_n"] += 1
+            else:
+                e.wp["trig_round"] = self.round
+            tg = t if t.alive else random.choice(alive)
+            self.log("%s가 호응해 [%s] 추가 발동!" % (e.name, sk["name"]), WP_DAWN)
+            self.execute_wp(e, sk, dict(target=tg.id, auto=True), lambda: self.schedule(120, lambda: step(k + 1)))
+        step(0)
+
+    def wp_on_kill(self):
+        """적 처치 — 불안정한 자아의 껍질: 격파체력 10 회복."""
+        for e in self.wp_dawn_units():
+            if e.aspect_id == "wp_dawn_n" and e.alive and not e.broken:
+                e.brk = min(e.max_brk, e.brk + 10)
+                self.fx_number(e.id, "격파 +10", HEAL, 14, dy=-30)
 
     def wp_echo_trigger(self, attacker, target, dealt, nxt):
         """아군이 공격으로 적에게 20 이상 피해를 입히면 잔향·외로움이 그 대상에게 스킬 1 (턴당 1회)."""
@@ -567,6 +752,21 @@ class WalpurgisMixin(WalpurgisFxMixin):
             b += [("포자탄 %d" % w["shot"], WP_SPORE, D), ("포자산탄 %d" % w["pod"], WP_SPORE, D)]
             if w["ph"]:
                 b.append(("페로몬 %d" % w["ph"], WP_SPORE, D))
+        elif aid in ("wp_dawn_n", "wp_dawn_d", "wp_dawn_h"):
+            if aid == "wp_dawn_n":
+                if w["wax"]:
+                    b.append(("불안정 밀랍날개", WP_DAWN, D))
+                d, h = self.wp_dawn_find("wp_dawn_d"), self.wp_dawn_find("wp_dawn_h")
+                if d is not None:
+                    b.append(("정오" if d.alive else "고독한 정오", WP_DAWN_Y, D))
+                if self.wp_dawn_active() and h is not None:
+                    b.append(("새벽에서 노을로" if h.alive else "타오르는 노을", WP_DAWN_R, F))
+            elif aid == "wp_dawn_d":
+                b.append(("관 %d/%d" % (w["coffin"], WP_COFFIN_MAX), WP_DAWN_Y, D))
+            else:
+                b.append(("새벽불 %d/%d" % (w["fire"], WP_COFFIN_MAX), WP_DAWN, D))
+            if self.wp_dawn_active():
+                b.append(("새벽사무소 3", WP_DAWN, D))
         for key, name, col in (("black", "흑염", WP_BLACK), ("spore", "포자", WP_SPORE),
                                ("butterfly", "나비", WP_WING)):
             v = getattr(u, "wp_d", {}).get(key, 0)
