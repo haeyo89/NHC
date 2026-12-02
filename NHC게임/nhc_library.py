@@ -83,6 +83,25 @@ class LibraryMixin:
             "w_hermes": lambda u: self.is_oracle(u) and u.or_hermes > 0,
             "w_grace": lambda u: self.is_oracle(u) and u.or_grace > 0,
         })
+        wp = lambda aid, key=None, cond=None: (lambda u: self.is_wp(u, aid) and (
+            (u.wp.get(key, 0) > 0) if cond is None else cond(u.wp)))
+        dd = lambda key: (lambda u: u.wp_d.get(key, 0) > 0)
+        checks.update({
+            "wp_redeye": wp("wp_redeye", "red"), "wp_penance": wp("wp_redeye", "pen"),
+            "wp_grace": wp("wp_sword", cond=lambda w: w["forge"] == 0),
+            "wp_despair": wp("wp_sword", cond=lambda w: w["forge"] > 0),
+            "wp_guardsword": wp("wp_sword", "guard"), "wp_piercesword": wp("wp_sword", "pierce"),
+            "wp_pheromone": wp("wp_hornet", "ph"),
+            "wp_lovegirl": wp("wp_love", cond=lambda w: not w["queen"]),
+            "wp_queen": wp("wp_love", cond=lambda w: w["queen"]),
+            "wp_burn": lambda u: u.burn > 0, "wp_black": dd("black"), "wp_spore": dd("spore"),
+            "wp_butterfly": dd("butterfly"), "wp_white": wp("wp_redeye", "white"),
+            "wp_bullet": wp("wp_bullet", "bullets"), "wp_wing": wp("wp_mourn", "wing"),
+            "wp_love": wp("wp_love", "love"), "wp_hysteria": wp("wp_love", "hyst"),
+            "wp_tears": wp("wp_sword", "tears"), "wp_forge": wp("wp_sword", "forge"),
+            "wp_ammo": wp("wp_echo", "ammo"), "wp_petal": wp("wp_echo", "petal"),
+            "wp_shot": wp("wp_hornet", "shot"), "wp_pod": wp("wp_hornet", "pod"),
+        })
         fn = checks.get(eid)
         if not fn:
             return []

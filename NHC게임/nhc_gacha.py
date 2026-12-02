@@ -60,6 +60,7 @@ class GachaMixin:
             unit.imperial_guardian_target = None
             if self.is_bigsis(unit):
                 self.bs_clear(unit)
+            unit.wp = {}
         unit.aspect_id = aspect_id
         self.__dict__.setdefault("equipped", {})[aspect["char"]] = aspect_id
         unit.skills = aspect["skills"]
@@ -73,6 +74,8 @@ class GachaMixin:
             self.bs_reset(unit)
         elif aspect_id == "h_oracle":
             self.or_reset(unit)
+        elif aspect_id in WP_ID_LIST:
+            self.wp_reset(unit)
         self.gacha_notice = "%s 장착 완료." % aspect["title"]
         self.log("%s에게 [%s] 형상을 장착했다." % (unit.name, aspect["title"]), STAR_COLOR[aspect["star"]])
         self.render()
@@ -278,6 +281,8 @@ class GachaMixin:
         lines = []
         if a.get("desc"):
             lines.append(a["desc"])
+        if a["id"] in WP_ID_LIST:
+            lines.extend(a["tip"])
         if a["id"] == "c_fate_lost":
             lines.append("패시브: 적 처치 시 체력 30 회복 · 체력 소비 100마다 필연 획득")
             lines.append("필연 보유 시 스킬 3이 [운명]으로 변경(전투당 1회):")
@@ -399,6 +404,18 @@ class GachaMixin:
                 self.txt(cx + chip_w / 2, py + 157, "★★★ " + a["title"], 11, TXT if owned else MUT,
                          bold=True, anchor="center")
                 self.buttons.append(dict(x=cx, y=py + 142, w=chip_w, h=30, key=("gsp", i), cb=lambda: None))
+        elif self.gacha_banner == "wal":
+            chip_w = (iw - 246 - 7 * 4) / 8.0
+            for i, a in enumerate(WAL_ASPECTS):
+                cx = ix + 246 + i * (chip_w + 4)
+                owned = a["id"] in self.owned_aspects
+                hov = self.hover == ("gwl", i)
+                self.canvas.create_rectangle(cx, py + 142, cx + chip_w, py + 172,
+                                             fill=PANEL2 if hov else PANEL,
+                                             outline=bcol if owned else BRD, width=2 if hov else 1, tags="ui")
+                self.txt(cx + chip_w / 2, py + 157, a["title"].split("/")[0][:6], 10, TXT if owned else MUT,
+                         bold=True, anchor="center")
+                self.buttons.append(dict(x=cx, y=py + 142, w=chip_w, h=30, key=("gwl", i), cb=lambda: None))
         elif theme:
             self.txt(ix + 246, py + 150, "이 테마 전용 형상은 아직 없다 (임시)", 11, MUT, mono=True)
         else:
@@ -517,6 +534,8 @@ class GachaMixin:
         if isinstance(h, tuple):
             if h[0] == "gdex" and h[1] < len(ASPECTS):
                 self.draw_aspect_tip(ASPECTS[h[1]])
+            elif h[0] == "gwl" and h[1] < len(WAL_ASPECTS):
+                self.draw_aspect_tip(WAL_ASPECTS[h[1]])
             elif h[0] == "gsp" and h[1] < len(SPIDER_ASPECTS):
                 self.draw_aspect_tip(SPIDER_ASPECTS[h[1]])
             elif h[0] == "gcard" and h[1] < len(self.gacha_results):
@@ -525,7 +544,7 @@ class GachaMixin:
             self.render_pity_choice()
 
     def fx_gacha_rare(self, index, aspect):
-        accent = WEB_COLOR if aspect.get("theme") == "web" else STAR_COLOR[3]
+        accent = {"web": WEB_COLOR, "wal": WAL_COLOR}.get(aspect.get("theme"), STAR_COLOR[3])
         cx, cy = WIN_W / 2, 332
         veil = self.canvas.create_rectangle(112, 202, WIN_W - 112, 456,
                                             fill="#160E20", outline=accent, width=2,

@@ -1168,6 +1168,7 @@ class AdminAspectsMixin:
         for u in burned:
             n = u.burn
             u.burn = 0
+            n += self.wp_black_tick(u, n)
             u.hp = max(0, u.hp - n)
             self.fx_number(u.id, "-%d" % n, BS_FIRE, 22)
             self.fx_particles(u.id, BS_FIRE, n=14, spread=90, dur=0.5, size=3)
