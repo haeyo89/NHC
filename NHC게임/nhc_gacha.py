@@ -152,6 +152,7 @@ class GachaMixin:
             self.gacha_notice = "보유하지 않은 %s 형상이 없어 선택할 수 없다." % ("★★" if tier == 2 else "★★★")
         else:
             self.pity_choice_open = True
+            self.pity_page = 0
             self.pity_choice_tier = tier
             self.gacha_notice = ""
         self.render()
@@ -242,7 +243,19 @@ class GachaMixin:
         gap = 12
         option_w = (bw - 48 - gap * 2) / 3
         option_y = by + 95
-        for index, aspect in enumerate(options):
+        per = 6
+        pages = max(1, (len(options) + per - 1) // per)
+        self.pity_page = max(0, min(getattr(self, "pity_page", 0), pages - 1))
+        base = self.pity_page * per
+        if pages > 1:
+            ay = by + bh - 52
+            self.txt(WIN_W / 2, ay + 17, "%d / %d  (← → 또는 휠)" % (self.pity_page + 1, pages), 12, MUT,
+                     mono=True, anchor="center")
+            self.gbtn(WIN_W / 2 - 230, ay, 50, 34, "◀", None, lambda: self.pity_flip(-1), star_color,
+                      self.pity_page > 0, 17)
+            self.gbtn(WIN_W / 2 + 180, ay, 50, 34, "▶", None, lambda: self.pity_flip(1), star_color,
+                      self.pity_page < pages - 1, 18)
+        for index, aspect in enumerate(options[base:base + per]):
             option_x = bx + 24 + (index % 3) * (option_w + gap)
             option_row_y = option_y + (index // 3) * 112
             self.gbtn(option_x, option_row_y, option_w, 100,
@@ -252,8 +265,14 @@ class GachaMixin:
         if not options:
             self.txt(WIN_W / 2, option_y + 52, "선택 가능한 " + star_text + " 형상이 없습니다.",
                      14, MUT, anchor="center")
-        self.gbtn(WIN_W / 2 - 70, by + bh - 52, 140, 34,
+        self.gbtn(bx + bw - 164, by + bh - 52, 140, 34,
                   "취소", None, self.close_pity_choice, MUT, True, 19)
+
+    def pity_flip(self, d):
+        n = len(self.unowned_tier_aspects(self.pity_choice_tier))
+        pages = max(1, (n + 5) // 6)
+        self.pity_page = max(0, min(pages - 1, getattr(self, "pity_page", 0) + d))
+        self.render()
 
     def gbtn(self, x, y, w, h, label, sub, cb, color, enabled, idx):
         hovered = enabled and self.hover == ("gch", idx)
@@ -605,7 +624,8 @@ class GachaMixin:
             return False
         right = ev.keysym == "Right"
         if self.pity_choice_open:
-            return False
+            self.pity_flip(1 if right else -1)
+            return True
         if self.gacha_open:
             i = BANNER_IDS.index(self.gacha_banner) + (1 if right else -1)
             if 0 <= i < len(BANNER_IDS):

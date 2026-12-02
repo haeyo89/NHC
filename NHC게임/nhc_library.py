@@ -403,6 +403,14 @@ class LibraryMixin:
             self.story_scroll_to(getattr(self, "codex_scroll", 0) + d)
 
     def on_wheel(self, ev):
+        if getattr(self, "pity_choice_open", False):
+            num = getattr(ev, "num", None)
+            d = getattr(ev, "delta", 0)
+            if num == 4 or d > 0:
+                self.pity_flip(-1)
+            elif num == 5 or d < 0:
+                self.pity_flip(1)
+            return
         if not self.story_active():
             return
         num = getattr(ev, "num", None)

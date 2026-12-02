@@ -975,6 +975,7 @@ WP_HORNET_SKILLS = [
            "(지정 대상 외 -50%) · 포자 10 이상이면 고정 피해 10 추가 / 이후 포자탄·포자산탄을 최대값까지 획득"),
 ]
 
+_LOR_TAG = "특별해석 {발푸르기스의 밤} 전용 형상 (라이브러리 오브 루이나) — 해당 배너에서만 획득"
 _WAL_TAG = "특별해석 {발푸르기스의 밤} 전용 형상 (로보토미 코퍼레이션) — 해당 배너에서만 획득"
 WP_REGRET_ASPECT = dict(id="wp_regret", char="N", title="후회/N", star=3, desc=_WAL_TAG,
                         skills=WP_REGRET_SKILLS, theme="wal", aux=[], tip=[
@@ -1075,7 +1076,7 @@ WP_DAWN_H_SKILLS = [
 WP_DAWN_H_S3B = _wp_sk("새벽녘", 6, "wp_dh_3b", 20,
                        "새벽불을 얻지 않음 / 모든 적에게 총 4회 적중 (외부 효과로 추가 적중 불가) / "
                        "1타: 20 피해 · 화상 1 / 2타: 15 피해 / 3타: 15 피해 · 화상 3 / 4타: 20 피해 + 대상 화상×2 고정 체력피해 / 이후 새벽불 전부 소비")
-WP_DAWN_N_ASPECT = dict(id="wp_dawn_n", char="N", title="새벽 사무소 해결사/N", star=3, desc=_WAL_TAG,
+WP_DAWN_N_ASPECT = dict(id="wp_dawn_n", char="N", title="새벽 사무소 해결사/N", star=3, desc=_LOR_TAG,
                         skills=WP_DAWN_N_SKILLS, theme="wal", aux=[WP_DAWN_N_S3B], tip=[
     "패시브: 불안정한 자아의 껍질",
     "   턴 시작 시 격파체력이 50 이상이면 10 감소하고 [불안정 밀랍날개] 상태가 됨 · 매턴 격파체력 2 감소",
@@ -1083,7 +1084,7 @@ WP_DAWN_N_ASPECT = dict(id="wp_dawn_n", char="N", title="새벽 사무소 해결
     "   아군이나 자신이 적을 처치하면 격파체력 10 회복 · 불안정 밀랍날개 중 스킬 3 → 스킬 3-2",
     "   불안정 밀랍날개: 모든 스킬의 추가효과 발동 · 스킬 적중 시 화상 4 부여(턴당 1회)",
 ])
-WP_DAWN_D_ASPECT = dict(id="wp_dawn_d", char="D", title="새벽사무소 해결사/D", star=3, desc=_WAL_TAG,
+WP_DAWN_D_ASPECT = dict(id="wp_dawn_d", char="D", title="새벽사무소 해결사/D", star=3, desc=_LOR_TAG,
                         skills=WP_DAWN_D_SKILLS, theme="wal", aux=[WP_DAWN_D_S1B, WP_DAWN_D_S3B, WP_DAWN_D_DIS], tip=[
     "기본효과: 선배 — 새벽 사무소 해결사/N 과 함께 전투하면 N 이 [정오] 획득",
     "   이 형상이 사망하면 N 은 [고독한 정오]로 변경",
@@ -1092,7 +1093,7 @@ WP_DAWN_D_ASPECT = dict(id="wp_dawn_d", char="D", title="새벽사무소 해결�
     "   관 30: 스킬 3 → 스킬 3-2 · 수비행동 방어 → [정오의 해체]",
     "   새벽사무소 형상을 사용한 아군이 적에게 스킬 적중 시 스킬 1-2 사용(턴당 최대 2회)",
 ])
-WP_DAWN_H_ASPECT = dict(id="wp_dawn_h", char="H", title="새벽사무소 대표/H", star=3, desc=_WAL_TAG,
+WP_DAWN_H_ASPECT = dict(id="wp_dawn_h", char="H", title="새벽사무소 대표/H", star=3, desc=_LOR_TAG,
                         skills=WP_DAWN_H_SKILLS, theme="wal", aux=[WP_DAWN_H_S3B], tip=[
     "기본효과: 새벽 사무소 — 새벽사무소 형상이 3인 이상 참여하면",
     "   모든 새벽사무소 형상이 [새벽사무소 3] 획득 · [작열지대] 활성화",
