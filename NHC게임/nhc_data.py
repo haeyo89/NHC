@@ -357,7 +357,7 @@ for _star, _total in ((1, 69.3), (2, 29.7), (3, 1.0)):
         _a["w"] = _total / len(_grp)
 GACHA_POOL = ASPECTS
 
-# ---- ★★★★ 언더보스/C — 어드민 전용 (ASPECTS 에 넣지 않는다: 가챠·도감에 노출 금지) ----
+# ---- ★★★ 언더보스/C — 특별해석 {거미집} 전용 (ASPECTS 에 넣지 않는다: 일반 해석·일반 도감에는 나오지 않는다) ----
 UNDERBOSS_C_SKILLS = [
     dict(name="콜피 탈리오", cost=2, kind="ub_colpi", target="enemy", dmg=25, ammo=1, extra_brk=10,
          fx="bullet", desc="25 피해 · 가속탄 1 소비시 10 추가 격파 고정피해"),
@@ -377,10 +377,10 @@ UB_SKILL_DISPOSAL = dict(
     name="처분", cost=0, kind="ub_disposal", target="enemy", dmg=70, ammo=3, extra_brk=35,
     fx="frenzy", line="'지긋 지긋해! 너네도 그새끼도 전부 다!!'",
     desc="가속탄 10 획득 · 70 피해(체력 50% 이하면 2배) · 가속탄 3 소비시 35 추가 격파 고정피해")
-UNDERBOSS_ASPECT = dict(id="c_underboss", char="C", title="언더보스/C", star=4,
-                        desc="어드민 전용 형상", skills=UNDERBOSS_C_SKILLS, hidden=True)
+UNDERBOSS_ASPECT = dict(id="c_underboss", char="C", title="언더보스/C", star=3,
+                        desc="특별해석 {거미집} 전용 형상", skills=UNDERBOSS_C_SKILLS, theme="web")
 
-# ---- ★★★★ 마에스트로/H — 어드민 전용 ----
+# ---- ★★★ 마에스트로/H — 특별해석 {거미집} 전용 ----
 MA_BONE = "#E6DFD0"          # 뼈의 색 (이펙트/배지)
 MA_BLOOD = "#9C1B26"         # 뼈 칼의 핏빛
 MA_GOLD = "#FFC83D"          # 큼직한 피해 숫자
@@ -403,10 +403,10 @@ MA_SKILL_CLOSING = dict(
     name="폐장", cost=0, kind="ma_closing", target="all_enemies", dmg=120,
     line="'폐장시간이 되었답니다. 그럼, 안녕히!'",
     desc="모든 적에게 120 고정피해(수비 무시) · 모든 적에게 간이늑골 3 · 아군에게 선율")
-MAESTRO_ASPECT = dict(id="h_maestro", char="H", title="마에스트로/H", star=4,
-                      desc="어드민 전용 형상", skills=MAESTRO_H_SKILLS, hidden=True)
+MAESTRO_ASPECT = dict(id="h_maestro", char="H", title="마에스트로/H", star=3,
+                      desc="특별해석 {거미집} 전용 형상", skills=MAESTRO_H_SKILLS, theme="web")
 
-# ---- ★★★★ 큰누님/N — 어드민 전용 ----
+# ---- ★★★ 큰누님/N — 특별해석 {거미집} 전용 ----
 BS_FIRE = "#FF7A2E"          # 불꽃/화상 색
 BS_WRAP_START = 3            # 전투 시작시 포장
 BS_FUN_START = 2             # 전투 시작시 달아오르는 재미
@@ -438,10 +438,10 @@ BIGSIS_LEVA_SKILLS = [
          speed_down=3, stun=True,
          desc="[레바테인] 100 피해 / 20 고정 격파피해 / 다음턴 속도 감소 3 · 기절 부여"),
 ]
-BIGSIS_ASPECT = dict(id="n_bigsis", char="N", title="큰누님/N", star=4,
-                     desc="어드민 전용 형상", skills=BIGSIS_N_SKILLS, hidden=True)
+BIGSIS_ASPECT = dict(id="n_bigsis", char="N", title="큰누님/N", star=3,
+                     desc="특별해석 {거미집} 전용 형상", skills=BIGSIS_N_SKILLS, theme="web")
 
-# ---- ★★★★ 신탁 대행자/H — 어드민 전용 ----
+# ---- ★★★ 신탁 대행자/H — 특별해석 {거미집} 전용 ----
 OR_GOLD = "#FFD56B"
 OR_GOLD_L = "#FFF6D6"
 OR_SKY = "#8FD8FF"
@@ -476,8 +476,8 @@ OR_SKILL_FURIOSO = dict(
     name="Furioso-Replica", cost=0, kind="or_furioso", target="enemy", dmg=35,
     desc="SP 소모/회복 없음 · 방어행동 무시 · 총 9회 적중 (적중마다 35 피해 + 신탁 단말기) / "
          "모든 적을 무작위 공격 · 첫 타격과 마지막 타격은 지정 대상 · 9번째는 (낫) 고정")
-ORACLE_ASPECT = dict(id="h_oracle", char="H", title="신탁 대행자/H", star=4,
-                     desc="어드민 전용 형상", skills=ORACLE_H_SKILLS, hidden=True)
+ORACLE_ASPECT = dict(id="h_oracle", char="H", title="신탁 대행자/H", star=3,
+                     desc="특별해석 {거미집} 전용 형상", skills=ORACLE_H_SKILLS, theme="web")
 
 # ---- 환상(幻想) — 궁극기 ----
 ROSE_D = "#A3124A"           # 로즈 오브 샤론 — 짙은 장미
@@ -842,3 +842,384 @@ for _star, _total in ((1, 69.3), (2, 29.7), (3, 1.0)):
         _a["w"] = _total / len(_grp)
 if "GACHA_POOL" in globals() and GACHA_POOL is not ASPECTS:
     GACHA_POOL[:] = ASPECTS
+
+
+# =============================================================================
+# 특별해석 {거미집}  (픽업 해석 테마)
+#  · ★★★ 은 거미집 4종만 나온다 (기존 ★★★ 형상은 이 테마에서 제외).
+#  · ★ / ★★ 형상과 확률(★ 69.3% · ★★ 29.7% · ★★★ 1%)은 일반 해석과 같다.
+# =============================================================================
+WEB_COLOR = UB_RED
+SPIDER_ASPECTS = [UNDERBOSS_ASPECT, MAESTRO_ASPECT, BIGSIS_ASPECT, ORACLE_ASPECT]
+WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
+
+# =============================================================================
+# ★★★ {발푸르기스의 밤} 전용 형상 — 로보토미 코퍼레이션 8종
+#  · 이펙트는 아직 없어 모든 공격 연출은 칼로 베는 효과로 통일한다.
+#  · 노션에 SP 소모량이 적혀 있지 않은 스킬은 SP 를 쓰지 않는다 (형상 고유 수치가 비용).
+#  · 형상 동작은 nhc_walpurgis.py, 수치는 여기서 고친다.
+# =============================================================================
+WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet"]
+WP_REGRET_C = "#9AA7B8"
+WP_FIRE = "#FF6A3D"
+WP_RED = "#E5484D"
+WP_PEN = "#F4F4F4"
+WP_WING = "#E8E8F0"
+WP_LOVE = "#F45FA6"
+WP_HATE = "#C4122F"
+WP_TEAR = "#8FD8FF"
+WP_NAVY = "#1B2A5C"        # 마탄/H — 검정/네이비 퍼스널 컬러
+WP_NAVY_L = "#6F8FE0"      # 네이비의 밝은 톤 (글자·로그용)
+WP_SKY = "#8FD8FF"
+WP_BLACK_D = "#0B0D14"
+WP_PETAL = "#F7A8D8"
+WP_SPORE = "#B8E04A"
+WP_BLACK = "#6E6A7A"
+WP_TEAR_TURN_CAP = 10       # 깊은 눈물 — 한 턴에 얻을 수 있는 최대치 (노션에 수치 없음, 임시)
+WP_WING_START = 20          # 산나비·죽은나비 전투 시작 수치
+WP_WING_MAX = 20
+WP_PETAL_MAX = 30
+WP_SHOT_MAX, WP_POD_MAX = 10, 6    # 포자탄 / 포자산탄 최대값
+
+
+def _wp_sk(name, cost, kind, dmg, desc, **kw):
+    d = dict(name=name, cost=cost, kind=kind, target="enemy", dmg=dmg, desc=desc)
+    d.update(kw)
+    return d
+
+
+# ---- 후회/N ----
+WP_REGRET_SKILLS = [
+    _wp_sk("조여오는 구속구", 2, "wp_regret_1", 15, "지정한 대상에게 15 피해"),
+    _wp_sk("금속성 울림", 4, "wp_regret_2", 30, "지정한 대상에게 30 피해"),
+    _wp_sk("풀려난 폭력성", 6, "wp_regret_3", 15,
+           "총 3회 적중 (외부 효과로 추가 적중하지 않음) / 1·2타: 지정한 대상에게 15 피해 / 3타: 모든 적에게 15 피해"),
+]
+# ---- 마탄/H ----
+WP_BULLET_SKILLS = [
+    _wp_sk("착화", 1, "wp_bullet_1", 5, "지정한 대상에게 5 피해 / 이후 화상 5 부여"),
+    _wp_sk("마탄 기폭", 3, "wp_bullet_2", 15, "지정한 대상에게 15 피해 / 이후 화상 10 부여 / 사용 시 마탄이 4 이하면 마탄 +1"),
+    _wp_sk("마탄 사격", 6, "wp_bullet_3", 50,
+           "지정한 대상에게 50 피해 / 마탄 개수만큼 대상에게 흑염 부여 / 마탄 4 이상: 공격 대상 +1 · 6 이상: +2 / "
+           "마탄 7: 전부 소비하고 공격력 +20 / 사용 시 마탄 ×2 만큼 자신이 격파피해를 입음 / 사용 후 마탄 +1"),
+]
+# ---- 적안·참회/C ----
+WP_REDEYE_SKILLS = [
+    _wp_sk("둘 다 닥쳐라", 2, "wp_redeye_1", 15, "지정한 대상에게 15 피해 / 적안·참회 총합이 20 이하면 무작위로 분배해 4 획득"),
+    _wp_sk("거.대/해.바", 4, "wp_redeye_2", 25, "지정한 대상에게 25 피해 / 적안·참회 총합이 20 이하면 무작위로 분배해 6 획득"),
+    _wp_sk("대가리 터트리기", 5, "wp_redeye_3", 45, "지정한 대상에게 45 피해"),
+]
+WP_REDEYE_S3B = _wp_sk("진심 대가리 터트리기", 0, "wp_redeye_3b", 45,
+                       "SP 소모/획득 없음 / 지정한 대상에게 45 피해 + (적안+참회)/2 만큼 고정 피해 / "
+                       "이후 적안·참회 모두 소비 · 다음턴간 [하얗게 불태웠군]")
+# ---- 엄숙한 애도/D ----
+WP_MOURN_SKILLS = [
+    _wp_sk("떠난 이에게 축하를", 1, "wp_mourn_1", 20, "산나비·죽은나비 3 감소 / 지정한 대상에게 20 피해"),
+    _wp_sk("남은 자에게 엄숙한 애도를", 3, "wp_mourn_2", 35, "산나비·죽은나비 5 감소 / 지정한 대상에게 35 피해"),
+    _wp_sk("이상으로 장례는 이상이오", 5, "wp_mourn_3", 15,
+           "총 4회 적중 (외부 효과로 추가 적중하지 않음) / 1타: 나비 2 감소 · 15 피해 / 2타: 2 감소 · 15 피해 / "
+           "3타: 1 감소 · 10 피해 / 4타: 20 피해 · 대상의 나비 1회 추가 발동 후 1 감소 (4타는 나비 소모 없음)"),
+]
+# ---- 사랑과 증오의 이름으로/D ----
+WP_LOVE_SKILLS = [
+    _wp_sk("관리자나리의 명에 따라 등장!", 2, "wp_love_1", 20, "[사랑의 마법소녀] 사랑·증오 3 획득 / 지정한 대상에게 20 피해"),
+    _wp_sk("사랑으로 욥!", 4, "wp_love_2", 35, "[사랑의 마법소녀] 사랑·증오 5 획득 / 지정한 대상에게 35 피해"),
+    _wp_sk("아르카나 비트!! / 마이너 아르카나 슬레이브!!!", 5, "wp_love_3", 55,
+           "[사랑의 마법소녀] 사랑·증오 7 획득 / 지정한 대상에게 55 피해"),
+]
+WP_HATE_SKILLS = [
+    _wp_sk("악당은.. 어디있어..?", 2, "wp_hate_1", 25, "[증오의 여왕] 지정한 대상에게 25 피해"),
+    _wp_sk("내 머리속에서 나가줘..", 4, "wp_hate_2", 40, "[증오의 여왕] 지정한 대상에게 40 피해"),
+    _wp_sk("리버스드 비트 / 리버스드 아르카나 슬레이브", 5, "wp_hate_3", 60,
+           "[증오의 여왕] 지정한 대상에게 60 피해 / 히스테리가 1이면 모든 적을 공격"),
+]
+# ---- 눈물로 벼려낸 검/N ----
+WP_SWORD_SKILLS = [
+    _wp_sk("기사의 보호", 2, "wp_sword_1", 15, "[가호] 지정한 대상에게 15 피해 / 깊은 눈물이 6 이하면 2 획득"),
+    _wp_sk("정의의 힘으로", 4, "wp_sword_2", 25, "[가호] 지정한 대상에게 25 피해 / 깊은 눈물이 9 이하면 3 획득"),
+    _wp_sk("아르카나 피어스", 6, "wp_sword_3", 35,
+           "[가호] 사용 전 깊은 눈물이 15 이상이면 전부 소모해 피해 +10 / 지정한 대상에게 35 피해"),
+]
+WP_DESPAIR_SKILLS = [
+    _wp_sk("빛 바랜 믿음", 2, "wp_sword_d1", 15,
+           "[절망] 지정한 대상에게 15 피해 / 꿰뚫는 검 1당 피해 +5 (최대 +15) / 깊은 눈물이 6 이하면 2 획득"),
+    _wp_sk("눈물로 벼려낸 검으로", 4, "wp_sword_d2", 25,
+           "[절망] 지정한 대상에게 25 피해 / 꿰뚫는 검 1당 피해 +5 (최대 +15) / 깊은 눈물이 9 이하면 3 획득"),
+    _wp_sk("아르카나 티어 앤 피어스", 6, "wp_sword_d3", 15,
+           "[절망] 같은 대상에게 3회 적중: 15 · 20 · 15 피해 (눈물 벼리기 3이면 4타 15 피해 추가 후 다음턴 눈물 벼리기 모두 소모) / "
+           "사용 전 깊은 눈물이 15 이상이면 전부 소모해 피해 +10 / 꿰뚫는 검 1당 피해 +5"),
+]
+# ---- 잔향·외로움/C ----
+WP_ECHO_SKILLS = [
+    _wp_sk("탕.탕.", 2, "wp_echo_1", 20, "지정한 대상에게 20 피해 / 이후 탄환-외로움 2 소모"),
+    _wp_sk("공허에 피어나는 향기", 3, "wp_echo_2", 35, "지정한 대상에게 35 피해 / 꽃잎이 15 이하면 5 획득 / 이후 탄환-외로움 1 소모"),
+    _wp_sk("만개", 5, "wp_echo_3", 55, "지정한 대상에게 55 피해 / 꽃잎이 15 이하면 5 획득"),
+]
+WP_ECHO_S1B = _wp_sk("멈추지 않는 이야기", 0, "wp_echo_1b", 5,
+                     "SP 소모/획득 없음 / 총 6회 적중 · 수비행동 무시 · 무작위 적 / 1~5타: 5 피해 / 6타: 5 피해 + 격파체력 5 고정피해")
+WP_ECHO_S3B = _wp_sk("황홀한 종말", 0, "wp_echo_3b", 75,
+                     "SP 소모/획득 없음 / 모든 적에게 75 피해 / 이후 꽃잎 모두 제거")
+# ---- 호넷-변조/H ----
+WP_HORNET_SKILLS = [
+    _wp_sk("위협 사격", 2, "wp_hornet_1", 5,
+           "같은 대상에게 2회 적중 / 매 타 포자탄 1 소모 · 5 피해"),
+    _wp_sk("변조-산탄", 4, "wp_hornet_2", 10,
+           "2명의 대상에게 적중 / 매 타 포자산탄 1 소모 · 10 피해 / 지정한 대상 외 대상에게 입히는 피해 -50%"),
+    _wp_sk("임상 시험-분진 작열", 6, "wp_hornet_3", 15,
+           "1~3타: 포자탄 1 소모 · 무작위 대상(지정 대상 우선)에게 15 피해 / 4타: 포자산탄 1 소모 · 모든 적에게 30 피해 "
+           "(지정 대상 외 -50%) · 포자 10 이상이면 고정 피해 10 추가 / 이후 포자탄·포자산탄을 최대값까지 획득"),
+]
+
+_WAL_TAG = "특별해석 {발푸르기스의 밤} 전용 형상 (로보토미 코퍼레이션) — 해당 배너에서만 획득"
+WP_REGRET_ASPECT = dict(id="wp_regret", char="N", title="후회/N", star=3, desc=_WAL_TAG,
+                        skills=WP_REGRET_SKILLS, theme="wal", aux=[], tip=[
+    "패시브: 떠밀린 후회",
+    "   받는 피해량 10 감소 (이 효과로 1 미만이 되지 않음)",
+    "   자신의 스킬 적중 시 대상의 부정적 효과가 3종류 이상이면 다음턴 대상의 속도 최대값 3 감소 (최소 1)",
+])
+WP_BULLET_ASPECT = dict(id="wp_bullet", char="H", title="마탄/H", star=3, desc=_WAL_TAG,
+                        skills=WP_BULLET_SKILLS, theme="wal", aux=[], tip=[
+    "패시브: 사수의 파이프",
+    "   아래 3가지 중 하나를 충족할 때마다 마탄 1 획득 (최대 7)",
+    "   스킬 2 사용 시 마탄이 4 이하 · 수비행동 중 방어 사용 · 스킬 3 사용",
+    "   마탄: 효과 없음 · 개수에 따라 스킬 3 강화",
+    "   흑염: 대상에게 화상이 있으면 화상 피해를 입을 때 화상×흑염 만큼 체력 피해 후 흑염 소멸",
+])
+WP_REDEYE_ASPECT = dict(id="wp_redeye", char="C", title="적안·참회/C", star=3, desc=_WAL_TAG,
+                        skills=WP_REDEYE_SKILLS, theme="wal", aux=[WP_REDEYE_S3B], tip=[
+    "패시브: 거.대. 해.바",
+    "   스킬 사용 시 소모한 SP 만큼 적안·참회를 무작위로 분배해 획득",
+    "   적안: 수치/2 (소수점 버림) 만큼 공격력 증가 · 최대 20",
+    "   참회: 수치만큼 매턴 보호막 획득 · 최대 20",
+    "   적안·참회가 모두 20이면 스킬 3 → 스킬 3-2로 변경 (턴당 1회)",
+    "   하얗게 불태웠군: 존재하는 동안 적안·참회를 얻을 수 없음 · 턴 종료 시 소멸",
+])
+WP_MOURN_ASPECT = dict(id="wp_mourn", char="D", title="엄숙한 애도/D", star=3, desc=_WAL_TAG,
+                       skills=WP_MOURN_SKILLS, theme="wal", aux=[], tip=[
+    "패시브: 쏘아라, 쏘으리로다.",
+    "   전투 시작 시 산나비·죽은나비 20 획득 · 스킬은 SP 대신 이것을 소모",
+    "   부족하면 시전이 중단되고, 부족한 수치/2 만큼 자신의 격파체력이 감소하며 최대까지 획득",
+    "   소모한 만큼 지정한 대상에게 나비 부여",
+    "   나비: 스킬 적중 시 나비만큼 고정 피해 · 발동 시 1 감소 · 턴 종료 시 절반으로 감소",
+])
+WP_LOVE_ASPECT = dict(id="wp_love", char="D", title="사랑과 증오의 이름으로/D", star=3, desc=_WAL_TAG,
+                      skills=WP_LOVE_SKILLS, theme="wal", aux=WP_HATE_SKILLS, tip=[
+    "기본효과: 사랑의 마법소녀 / 증오의 여왕",
+    "   전투 시작 시 사랑·증오 0, 히스테리 1 · [사랑의 마법소녀] 상태로 시작",
+    "   스킬 사용 시 소비한 SP 만큼 사랑·증오 획득 · 20이 되면 전부 제거하고 히스테리 +1",
+    "패시브: 사랑과 증오의 이름으로 - !장비 동기화율 초과주의!",
+    "   히스테리가 3에 도달하면 [증오의 여왕]으로 변경 · 다음턴부터 매턴 히스테리 -1",
+    "   히스테리가 0이 되면 [사랑의 마법소녀]로 복귀 · 상태마다 전용 스킬만 사용 가능",
+])
+WP_SWORD_ASPECT = dict(id="wp_sword", char="N", title="눈물로 벼려낸 검/N", star=3, desc=_WAL_TAG,
+                       skills=WP_SWORD_SKILLS, theme="wal", aux=WP_DESPAIR_SKILLS, tip=[
+    "기본효과: 정의의 마법소녀 / 절망의 기사",
+    "   깊은 눈물: 전투 시작 시 0 · 소비한 SP 만큼 획득 · 한 턴에 얻을 수 있는 양에 제한 · 최대 20",
+    "패시브: 눈물로 벼려낸 검 - !장비 동기화율 초과주의!",
+    "   눈물 벼리기(최대 3)가 0이면 [가호] · 1 이상이면 [절망] · 방어 사용 시 다음턴 눈물 벼리기 +1",
+    "   가호: 받는 피해 10 감소 · 가호 전용 스킬 · 턴이 지날 때마다 지키는 검 +1",
+    "   절망: 공격력 +5 · 절망 전용 스킬 · 턴이 지날 때마다 꿰뚫는 검 +1",
+    "   지키는 검: 수치×2 만큼 매턴 보호막 (최대 20) · 최대 5 / 꿰뚫는 검: 최대 5",
+])
+WP_ECHO_ASPECT = dict(id="wp_echo", char="C", title="잔향·외로움/C", star=3, desc=_WAL_TAG,
+                      skills=WP_ECHO_SKILLS, theme="wal", aux=[WP_ECHO_S1B, WP_ECHO_S3B], tip=[
+    "기본효과: 시들지 않는 꽃",
+    "   전투 시작 시 탄환-외로움 6 · 0이 되면 행동 종료 후 스킬 1-2 사용(턴당 1회), 이후 격파체력 10을 소모해 6 획득",
+    "패시브: 봄의 탄생",
+    "   스킬 적중 시 입힌 피해/5 만큼 꽃잎 획득 · 최대 30 · 최대가 되면 행동 종료 후 스킬 3-2 사용(턴당 1회)",
+    "   회피 사용 시 꽃잎이 30 이하면 10 획득 · 다음턴 속도 최대값 2 감소(턴당 1회)",
+    "   아군이 공격으로 적에게 20 이상 피해를 입히면 그 대상에게 스킬 1 사용(턴당 1회)",
+])
+WP_HORNET_ASPECT = dict(id="wp_hornet", char="H", title="호넷-변조/H", star=3, desc=_WAL_TAG,
+                        skills=WP_HORNET_SKILLS, theme="wal", aux=[], tip=[
+    "기본효과: 변조 / 포자탄",
+    "   전투 시작 시 포자탄 10 · 포자산탄 6 · 포자탄 소모 시 화상 2·포자 1 / 포자산탄 소모 시 화상 3·포자 2 부여",
+    "   포자탄이 부족하면 포자산탄 1을 소모해 포자탄 6 획득 · 둘 다 0이면 시전 중단, 다음턴 격파체력 3 감소 후 전부 획득",
+    "패시브: 포자 확산",
+    "   포자가 있는 적을 스킬로 처치하거나, 포자 15 이상인 적에게 스킬 적중 시 충성 페로몬 획득 (최대 3)",
+    "   충성 페로몬: 1) 받는 피해 10 감소 2) 스킬 피해 +5 3) 속도 최소값 +1",
+])
+WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
+               WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT]
+ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS
+GACHA_BANNERS = [
+    dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
+    dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
+         sub="★★★ 은 거미집 형상 4종만 등장한다"),
+    dict(id="wal", name="특별해석 {발푸르기스의 밤}", color=WAL_COLOR,
+         sub="★★★ 은 로보토미 코퍼레이션 형상 8종만 등장한다"),
+]
+BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
+
+# 테마 전용 도감 (서재 2페이지~). aspects: 그 테마에서만 나오는 형상 / effects: 전용 전투효과
+THEMES = {
+    "web": dict(label="거미집", color=WEB_COLOR, aspects=SPIDER_ASPECTS),
+    "wal": dict(label="발푸르기스의 밤", color=WAL_COLOR, aspects=WAL_ASPECTS),
+}
+
+
+def banner_aspects(banner):
+    """이 해석 테마에서 나올 수 있는 형상 전체."""
+    if banner == "normal":
+        return list(ASPECTS)
+    base = [a for a in ASPECTS if a["star"] <= 2]
+    if banner == "wal":
+        return base + WAL_ASPECTS
+    return base + (SPIDER_ASPECTS if banner == "web" else [])
+
+
+def banner_rates(banner):
+    """등급별 확률(%) — 이 테마에 없는 등급은 빠지고 나머지가 100%가 되도록 맞춘다."""
+    pool = banner_aspects(banner)
+    base = {1: 69.3, 2: 29.7, 3: 1.0}
+    have = {st: v for st, v in base.items() if any(a["star"] == st for a in pool)}
+    tot = sum(have.values())
+    return {st: v * 100.0 / tot for st, v in have.items()}
+
+
+def banner_pool(banner):
+    """(형상, 가중치) 목록. 등급 안에서는 균등하다."""
+    pool = banner_aspects(banner)
+    out = []
+    for star, total in banner_rates(banner).items():
+        grp = [a for a in pool if a["star"] == star]
+        out.extend((a, total / len(grp)) for a in grp)
+    return out
+
+
+WEB_EFFECT_CATS = [
+    ("buff", "버프 (거미집 전용)", HEAL),
+    ("debuff", "디버프 (거미집 전용)", CURSE),
+    ("gauge", "형상 고유 수치 (거미집 전용)", SHLD),
+]
+WEB_EFFECTS = [
+    # ---- 버프 ----
+    dict(id="w_foresight", cat="buff", name="예지", color=UB_RED, scope="언더보스/C · 불완전한 예지안",
+         desc="공격당할 때 예지에 따라 주사위로 자동 회피 / 30~25: 5~6 · 24~19: 4~5 · 18~13: 3~4 · 12 이하: 1~3 / "
+              "회피 성공 시 예지 -3 · 턴 종료마다 -2 / 0이 되면 예지안 과열 / 배지 숫자 = 현재 예지"),
+    dict(id="w_ammo", cat="buff", name="가속탄", color=SPC, scope="언더보스/C",
+         desc="스킬 1/2/3 사용 시 1/2/3 소비 (최대 10) / 부족하면 추가 격파 고정피해가 발동하지 않는다 / "
+              "부족 시 스킬 2가 [세치오나투라 디 체르보]로 변경, 재장전되면 복귀 / [처분] 사용 시 10 획득"),
+    dict(id="w_masterpiece", cat="buff", name="걸작", color=SPC, scope="마에스트로/H · 일생의 작품",
+         desc="생체재료가 10에 도달하면 전부 소비하고 이번 전투 동안 획득 / 공격력 +5 / "
+              "티비아의 멜로디가 양 옆 대상에게도 피해를 준다"),
+    dict(id="w_melody", cat="buff", name="선율", color=MA_BONE, scope="마에스트로/H · 폐장",
+         desc="[폐장] 사용 시 아군이 획득 (이번 전투 동안) / 속도 +1 (최대 6) · 공격력 +5"),
+    dict(id="w_leva", cat="buff", name="레바테인", color=UB_RED, scope="큰누님/N · 봉인된 검",
+         desc="포장이 0이 되면 개방 / 공격력 +5 · 모든 스킬이 레바테인 전용 스킬로 변경 / "
+              "스킬이 적중하면 화상 5 부여 / 달아오르는 재미가 제거된다"),
+    dict(id="w_counter", cat="buff", name="반격", color=DMG, scope="큰누님/N · 방어행동",
+         desc="방어 행동이 방어 → 반격으로 변경 / 사용 턴 동안 받는 피해 40% 감소, 이후 받은 피해량의 50%를 반격 (처치 불가) / "
+              "반격 2회 사용마다 달아오르는 재미 -1"),
+    dict(id="w_unlock", cat="buff", name="해금", color=OR_GOLD, scope="신탁 대행자/H",
+         desc="전투 시작 시 해금 I / II: 속도 최소값 +1 / III: 속도 최소값 +1 · 공격력 +5 / "
+              "IV: 속도 최소값 +2 · 공격력 +5 (중첩되지 않음) / 가호가 2 이상이면 한 단계 상승"),
+    # ---- 디버프 ----
+    dict(id="w_rib", cat="debuff", name="간이늑골", color=MA_BONE, scope="마에스트로/H · 설치 미술 제 3호",
+         desc="대상의 속도 주사위 최대값이 절반 감소한다 / 매 턴 1 감소 · 0이 되면 소멸 / "
+              "[폐장]은 모든 적에게 3을 부여한다"),
+    dict(id="w_burn", cat="debuff", name="화상", color=BS_FIRE, scope="큰누님/N · 레바테인",
+         desc="라운드 시작 시 수치만큼 피해를 입고 전부 제거된다 / 레바테인 상태에서 스킬이 적중하면 5 부여 / "
+              "배지 숫자 = 화상 수치"),
+    # ---- 형상 고유 수치 ----
+    dict(id="w_overheat", cat="gauge", name="예지안 과열", color=UB_RED, scope="언더보스/C",
+         desc="예지가 0이 되면 시작 / 매 턴 +10 · 30이 되면 예지 30으로 복귀 / "
+              "과열 중에는 자동 회피 불가 · 스킬 3이 [처분]으로 변경 (한 번 쓰면 스킬 3으로 복귀)"),
+    dict(id="w_view", cat="gauge", name="조망", color=UB_RED, scope="마에스트로/H",
+         desc="전투 시작 시 21 · 턴 시작 시 -2 · 아군이 수비 행동 외 행동 시 -1 (턴당 최대 -4) / "
+              "0이 되면 스킬 3이 [폐장]으로 변경 (전투당 1회) / 조망 자체는 효과가 없다"),
+    dict(id="w_material", cat="gauge", name="생체재료", color=MA_BONE, scope="마에스트로/H",
+         desc="전투 시작 시 1 · 스킬 1/2/3 사용마다 +1/+2/+3 / 10에 도달하면 전부 소비하고 걸작 획득"),
+    dict(id="w_wrap", cat="gauge", name="포장", color=BS_FIRE, scope="큰누님/N",
+         desc="전투 시작 시 3 / 포장 1당 스킬 피해 5 감소 / 0이 되면 [레바테인] 개방 / "
+              "{포장을 벗겨볼까}로도 소모된다"),
+    dict(id="w_fun", cat="gauge", name="달아오르는 재미", color=SPC, scope="큰누님/N",
+         desc="전투 시작 시 2 · 스킬 2/3 사용 시 -1 / 0이 되면 {포장을 벗겨볼까} 사용 가능 / "
+              "{포장을 벗겨볼까} 사용 후 2 획득 · 레바테인 개방 시 제거"),
+    dict(id="w_hermes", cat="gauge", name="헤르메스", color=OR_GOLD, scope="신탁 대행자/H · 모조된 삶",
+         desc="안 쓴 무기로 스킬을 사용하면 +1 (턴당 3회) · 해금 IV 도달 시 7 이하면 +2 (전투당 1회) / "
+              "9가 되면 전부 제거 · SP 6까지 회복 · 스킬 3이 [Furioso-Replica]로 변경"),
+    dict(id="w_grace", cat="gauge", name="가호", color=OR_SKY, scope="신탁 대행자/H · 지령",
+         desc="적 처치 / 한 턴에 40 이상 피해 / 공격 회피 시 +1 (턴당 1회) · 스킬 3 사용 시 +1 / "
+              "2 이상이면 해금 단계 상승 후 초기화 (가호는 로그에만 표시)"),
+    dict(id="w_terminal", cat="gauge", name="신탁 단말기", color=OR_SKY, scope="신탁 대행자/H",
+         desc="스킬을 사용할 때마다 무기 9종 중 하나의 효과가 발동 / 손도끼·스틸레토·바스타드 소드: 없음 / "
+              "레이피어·랜스: 속도 감소 1·2 / 망치·채찍: 격파피해 +5·+10 / 검: 피해 +5 / 낫: 피해 ×1.3 후 +10"),
+]
+THEMES["web"].update(effects=WEB_EFFECTS, cats=WEB_EFFECT_CATS)
+WAL_EFFECT_CATS = [
+    ("buff", "버프 · 상태 (발푸르기스 전용)", HEAL),
+    ("debuff", "디버프 (발푸르기스 전용)", CURSE),
+    ("gauge", "형상 고유 수치 (발푸르기스 전용)", SHLD),
+]
+WAL_EFFECTS = [
+    # ---- 버프 · 상태 ----
+    dict(id="wp_redeye", cat="buff", name="적안", color=WP_RED, scope="적안·참회/C",
+         desc="스킬 사용 시 소모한 SP 만큼 적안·참회에 무작위 분배 / 수치/2 (소수점 버림) 만큼 공격력 증가 / 최대값 20 / "
+              "적안·참회가 모두 20이면 스킬 3이 스킬 3-2로 변경 / 배지 숫자 = 현재 수치"),
+    dict(id="wp_penance", cat="buff", name="참회", color=WP_PEN, scope="적안·참회/C",
+         desc="수치만큼 매턴 보호막 획득 (소수점 버림) / 최대값 20"),
+    dict(id="wp_grace", cat="buff", name="가호", color=WP_TEAR, scope="눈물로 벼려낸 검/N",
+         desc="눈물 벼리기가 0일 때의 상태 / 받는 피해 10 감소 · 가호 전용 스킬만 사용 가능 / "
+              "턴이 지날 때마다 지키는 검 +1"),
+    dict(id="wp_despair", cat="buff", name="절망", color=WP_HATE, scope="눈물로 벼려낸 검/N",
+         desc="눈물 벼리기가 1 이상일 때의 상태 / 공격력 +5 · 절망 전용 스킬만 사용 가능 / "
+              "턴이 지날 때마다 꿰뚫는 검 +1"),
+    dict(id="wp_guardsword", cat="buff", name="지키는 검", color=WP_TEAR, scope="눈물로 벼려낸 검/N",
+         desc="수치×2 만큼 매턴 보호막 획득 (최대 20) / 최대값 5"),
+    dict(id="wp_piercesword", cat="buff", name="꿰뚫는 검", color=WP_HATE, scope="눈물로 벼려낸 검/N",
+         desc="절망 전용 스킬의 피해량이 수치에 따라 증가 (1당 +5) / 최대값 5"),
+    dict(id="wp_pheromone", cat="buff", name="충성 페로몬", color=WP_SPORE, scope="호넷-변조/H · 포자 확산",
+         desc="포자가 있는 적을 스킬로 처치 / 포자 15 이상인 적에게 스킬 적중 시 획득 / 최대값 3 / "
+              "1: 받는 피해 10 감소 (1 미만으로 감소하지 않음) · 2: 스킬 피해 +5 · 3: 속도 최소값 +1"),
+    dict(id="wp_lovegirl", cat="buff", name="사랑의 마법소녀", color=WP_LOVE, scope="사랑과 증오의 이름으로/D",
+         desc="전투 시작 시의 상태 / 사랑의 마법소녀 전용 스킬만 사용 가능 / 히스테리가 3에 도달하면 증오의 여왕으로 변경"),
+    dict(id="wp_queen", cat="buff", name="증오의 여왕", color=WP_HATE, scope="사랑과 증오의 이름으로/D",
+         desc="증오의 여왕 전용 스킬만 사용 가능 / 상태가 된 다음턴부터 매턴 히스테리 -1 / 히스테리가 0이 되면 사랑의 마법소녀로 복귀"),
+    # ---- 디버프 ----
+    dict(id="wp_burn", cat="debuff", name="화상", color=BS_FIRE, scope="마탄/H · 호넷-변조/H",
+         desc="라운드 시작 시 수치만큼 피해를 입고 전부 제거된다 / 흑염이 있으면 화상×흑염 만큼 체력 피해가 추가된다 / "
+              "배지 숫자 = 화상 수치"),
+    dict(id="wp_black", cat="debuff", name="흑염", color=WP_BLACK, scope="마탄/H · 마탄 사격",
+         desc="대상에게 화상이 부여되어 있을 때, 대상이 화상 피해를 입으면 화상×흑염 만큼 체력 피해 / 이후 흑염 모두 소멸 / "
+              "배지 숫자 = 흑염 수치"),
+    dict(id="wp_spore", cat="debuff", name="포자", color=WP_SPORE, scope="호넷-변조/H",
+         desc="포자탄 소모 시 1 · 포자산탄 소모 시 2 부여 / 포자가 있는 적을 처치하거나 15 이상인 적에게 스킬이 적중하면 충성 페로몬 획득 / "
+              "10 이상이면 분진 작열이 고정 피해 10 추가"),
+    dict(id="wp_butterfly", cat="debuff", name="나비", color=WP_WING, scope="엄숙한 애도/D",
+         desc="산나비·죽은나비를 소모한 만큼 대상에게 부여 / 스킬 적중 시 나비만큼 고정 피해, 발동 시 수치 1 감소 / "
+              "턴 종료 시 수치가 절반으로 감소"),
+    dict(id="wp_white", cat="debuff", name="하얗게 불태웠군", color=MUT, scope="적안·참회/C · 진심 대가리 터트리기",
+         desc="존재하는 동안 모든 효과로 적안·참회를 얻을 수 없다 / 턴 종료 시 소멸"),
+    # ---- 형상 고유 수치 ----
+    dict(id="wp_bullet", cat="gauge", name="마탄", color=WP_NAVY_L, scope="마탄/H",
+         desc="스킬 2 사용 시(마탄 4 이하) · 방어 사용 · 스킬 3 사용 시 +1 / 효과 없음, 개수에 따라 스킬 3 강화 / 최대값 7 / "
+              "스킬 3 사용 시 마탄×2 만큼 자신이 격파피해를 입음"),
+    dict(id="wp_wing", cat="gauge", name="산나비·죽은나비", color=WP_WING, scope="엄숙한 애도/D",
+         desc="전투 시작 시 20 / 스킬 사용 시 소모 / 부족하면 시전 중단 · 부족한 수치/2 만큼 격파체력이 감소하고 최대까지 획득"),
+    dict(id="wp_love", cat="gauge", name="사랑·증오", color=WP_LOVE, scope="사랑과 증오의 이름으로/D",
+         desc="스킬 사용 시 소비한 SP 만큼 획득 (사랑의 마법소녀 스킬은 추가 획득) / 효과 없음 / "
+              "20이 되면 전부 제거하고 히스테리 +1"),
+    dict(id="wp_hysteria", cat="gauge", name="히스테리", color=WP_HATE, scope="사랑과 증오의 이름으로/D",
+         desc="전투 시작 시 1 / 사랑·증오가 20에 도달할 때마다 +1 / 3에 도달하면 증오의 여왕 / 증오의 여왕 중 매턴 -1"),
+    dict(id="wp_tears", cat="gauge", name="깊은 눈물", color=WP_TEAR, scope="눈물로 벼려낸 검/N",
+         desc="전투 시작 시 0 / 소비한 SP 만큼 획득 · 한 턴에 얻을 수 있는 양에 제한 / 최대값 20 / "
+              "15 이상이면 스킬 3이 전부 소모해 피해 +10"),
+    dict(id="wp_forge", cat="gauge", name="눈물 벼리기", color=WP_HATE, scope="눈물로 벼려낸 검/N",
+         desc="0이면 가호, 1 이상이면 절망 / 방어 사용 시 다음턴 +1 / 최대값 3 / "
+              "3일 때 아르카나 티어 앤 피어스가 한 번 더 적중하고, 이후 다음턴 모두 소모"),
+    dict(id="wp_ammo", cat="gauge", name="탄환-외로움", color=WP_PETAL, scope="잔향·외로움/C",
+         desc="전투 시작 시 6 / 스킬 1은 2, 스킬 2는 1 소모 / 0이 되면 행동 종료 후 스킬 1-2 사용(턴당 1회), "
+              "이후 격파체력 10을 소모해 6 획득"),
+    dict(id="wp_petal", cat="gauge", name="꽃잎", color=WP_PETAL, scope="잔향·외로움/C",
+         desc="스킬 적중 시 입힌 피해/5 만큼 획득 / 최대값 30 / 최대가 되면 행동 종료 후 스킬 3-2 사용(턴당 1회) / "
+              "회피 사용 시 30 이하면 10 획득"),
+    dict(id="wp_shot", cat="gauge", name="포자탄", color=WP_SPORE, scope="호넷-변조/H",
+         desc="전투 시작 시 10 / 스킬 1·3 에서 소모 / 소모 시 화상 2 · 포자 1 부여 / "
+              "부족하면 포자산탄 1을 소모하고 6 획득 / 최대값 10"),
+    dict(id="wp_pod", cat="gauge", name="포자산탄", color=WP_SPORE, scope="호넷-변조/H",
+         desc="전투 시작 시 6 / 스킬 2·3 에서 소모 / 소모 시 화상 3 · 포자 2 부여 / 최대값 6 / "
+              "포자탄과 포자산탄이 모두 0이면 시전 중단, 다음턴 격파체력 3 감소 후 전부 획득"),
+]
+THEMES["wal"].update(effects=WAL_EFFECTS, cats=WAL_EFFECT_CATS)
+MENU_PAGES = ["menu"] + ["menu_" + _k for _k in THEMES]    # 서재 페이지 순서 (← →)

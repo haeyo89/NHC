@@ -40,6 +40,7 @@ from nhc_library import LibraryMixin
 from nhc_workshop import WorkshopMixin
 from nhc_admin.panel import AdminMixin
 from nhc_admin.aspects import AdminAspectsMixin
+from nhc_walpurgis import WalpurgisMixin
 
 
 class Unit:
@@ -109,6 +110,8 @@ class Unit:
         self.ult_gauge = 0          # 환상도 (%)
         self.ult_use_round = None   # 환상을 지정한 라운드 (재사용 대기 계산용)
         self.bloom_turns = 0        # 개화 — 받는 피해 +20%, 턴 종료시 1 감소
+        self.wp = {}                # 발푸르기스 형상 전용 수치
+        self.wp_d = {}              # 흑염 · 포자 · 나비
         self.burn = 0               # 화상 — 라운드 시작시 수치만큼 피해 후 전부 제거
         self.bs_wrap = 0            # 큰누님/N — 포장
         self.bs_leva = False        # 큰누님/N — 레바테인 상태
@@ -233,7 +236,7 @@ class ScaledCanvas(tk.Canvas):
     itemconfig = itemconfigure
 
 
-class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspectsMixin):
+class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspectsMixin, WalpurgisMixin):
     title_screen = True      # 켜면 타이틀부터
     _enter = 0.0             # 로비 진입 시각 (페이드인용)
     _t0 = None
@@ -363,6 +366,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             self.equipped = {"N": "n_base", "H": "h_base", "C": "c_base", "D": "d_base"}
         self.pity_choice_open = False
         self.pity_choice_tier = 0
+        self.gacha_banner = self.__dict__.get("gacha_banner", "normal")   # 형상해석 테마 (normal / web)
         self.formation_open = False
         self.gacha_open = False
         self.codex_open = False
@@ -431,6 +435,9 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         _bn = self.units.get("N")
         if _bn and self.is_bigsis(_bn):
             self.bs_reset(_bn)            # 전투 시작시 포장 3 · 달아오르는 재미 2
+        for _a in self.allies():
+            if self.wp_id(_a):
+                self.wp_reset(_a)         # 발푸르기스 형상 — 전투 시작 수치
         _ub = self.units.get("C")
         if _ub and self.is_underboss(_ub):
             self.ub_reset(_ub)            # 전투 시작시 예지 30 · 가속탄 10
@@ -512,6 +519,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         return unit.side == "ally" and unit.aspect_id == "n_imperial"
 
     def skills_for(self, unit):
+        if self.wp_id(unit):
+            return self.wp_skills(unit)
         if self.is_orch(unit):
             return self.orch_skills(unit)
         if self.is_oracle(unit):
@@ -731,6 +740,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.state = "roll"
         if self.bs_burn_tick():
             return
+        self.wp_round_start()
         self.pending = None
         self.acting = None
         self.boss_warning = False
@@ -830,7 +840,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     u.speed_fix = False
                     self.log("%s의 속도가 1로 고정됐다." % u.name, CURSE)
             else:
-                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u)), 6)
+                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u) + self.wp_speed_bonus(u)), 6)
                 if u.ma_melody:                          # 선율 — 속도 +1 (최대 6)
                     u.speed = min(6, u.speed + 1)
 
@@ -1105,6 +1115,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.render()
 
     def apply_guard(self, u):
+        self.wp_on_guard(u) if self.wp_id(u) else None
         if self.is_bigsis(u):                      # 봉인된 검 — 방어 행동이 반격으로 변경
             u.status = "counter"
             gained = self.gain_sp(u, 2)
@@ -1115,6 +1126,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.log("%s이(가) 방어 태세. 즉시 발동 · SP +%d" % (u.name, gained), HEAL)
 
     def apply_evade(self, u):
+        self.wp_on_evade(u) if self.wp_id(u) else None
         u.status = "evade"
         gained = self.gain_sp(u, 2)
         self.log("%s이(가) 회피 태세. 즉시 발동 · SP +%d" % (u.name, gained), SPC)
@@ -1364,6 +1376,9 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             return
         if sk["kind"].startswith("bs_"):
             self.execute_bigsis(u, sk, plan, done)
+            return
+        if sk["kind"].startswith("wp_"):
+            self.execute_wp(u, sk, plan, done)
             return
         if sk["kind"].startswith("dream_"):
             self.execute_dreamer(u, sk, plan, done)
@@ -2281,6 +2296,10 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                      skip_defense=False, no_break=False, hp_floor=None, transfer=False):
         if self._action_epoch != self.epoch:   # 어드민 개입으로 무효화된 행동
             return
+        if (attacker is not None and attacker.side == "ally" and target.side == "enemy" and not fixed
+                and not transfer and fx not in ("fate", "admin") and raw > 0):
+            _cb0 = cb
+            cb = lambda d: self.wp_echo_trigger(attacker, target, d, lambda: _cb0(d))
         # 위험한 장난 — 공격력 +15 (전이 피해에는 중복 적용하지 않는다)
         if (not fixed and not transfer and attacker is not None and attacker.danger_turns > 0
                 and raw > 0 and fx not in ("fate", "admin")):
@@ -2295,6 +2314,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 raw += 5        # 레바테인 — 공격력 +5
             if attacker.ma_masterpiece:
                 raw += 5        # 걸작 — 공격력 +5
+            if self.wp_id(attacker):
+                raw += self.wp_atk_bonus(attacker)
             if self.is_oracle(attacker):
                 raw += self.or_atk_bonus(attacker)   # 해금 III 이상 — 공격력 +5
             if attacker.ma_melody:
@@ -2402,6 +2423,12 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     blocked_to_zero = True
                 elif dmg != before_r:
                     self.log("%s의 철벽 방어로 피해 %d → %d." % (target.name, before_r, dmg), SPC)
+
+            if target.side == "ally" and self.wp_id(target) and dmg > 0:
+                before_w = dmg
+                dmg = self.wp_reduce(target, dmg)
+                if dmg != before_w:
+                    self.log("%s의 패시브로 피해 %d → %d." % (target.name, before_w, dmg), SPC)
 
             if target.shield > 0 and dmg > 0:
                 absorbed = min(target.shield, dmg)
@@ -4322,7 +4349,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self.render()
         if self.lobby and not (self.gacha_open or self.codex_open or self.modal):
             self._lobby_acc = self.__dict__.get("_lobby_acc", 0.0) + dt
-            if self._lobby_acc >= 0.05:
+            if self._lobby_acc >= 0.08:
                 self._lobby_acc = 0.0
                 self.render()
 
@@ -4355,7 +4382,20 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             self.canvas.create_rectangle(x + 1, y + 1, x + 1 + (w - 2) * ratio, y + h - 1,
                                          fill=color, outline="", tags="ui")
 
+    _render_pending = False
+
     def render(self):
+        """다시 그리기 요청. 같은 틱에 여러 번 불려도 한 번만 그린다 (마우스 이동·흔들림·연출 겹침 방지)."""
+        if self._render_pending:
+            return
+        self._render_pending = True
+        self.root.after_idle(self._render_flush)
+
+    def _render_flush(self):
+        self._render_pending = False
+        self._render_now()
+
+    def _render_now(self):
         theme = theme_of(self.phase)
         try:
             self.canvas.configure(bg=theme["bg"])
@@ -4576,6 +4616,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 badges.append(("환상 %d%%" % u.ult_gauge, _ult["color"], "#FFFFFF"))
         if u.burn > 0:
             badges.append(("화상 %d" % u.burn, BS_FIRE, "#2A1C00"))
+        if not dead:
+            badges.extend(self.wp_badges(u))
         if u.status == "counter":
             badges.append(("반격", DMG, "#FFFFFF"))
         if u.ma_melody and not dead:
@@ -4870,7 +4912,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     tip.append("※ SP가 %d 부족하다" % (sk["cost"] - u.sp))
                 if sk["kind"].startswith("imperial_"):
                     accent = STAR_COLOR[3]
-                elif sk["kind"].startswith(("ub_", "ma_", "bs_", "or_")):
+                elif sk["kind"].startswith(("ub_", "ma_", "bs_", "or_", "wp_")):
                     accent = UB_RED
                 elif sk["kind"].startswith(("painter_", "cook_")):
                     accent = DMG
@@ -5230,6 +5272,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             return "break"
         if self.char_key(ev):
             return
+        if self.theme_arrow_key(ev):
+            return
         if self.story_key(ev):
             return
         if ev.keysym == "Escape":
@@ -5288,7 +5332,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             if unit.side != "ally":
                 continue
             aid = eq.get(cid)
-            asp = next((a for a in ASPECTS if a["id"] == aid), None)
+            asp = next((a for a in ALL_ASPECTS if a["id"] == aid), None)
             if not asp or aid not in owned:
                 continue
             unit.aspect_id = aid
@@ -5760,10 +5804,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
 
     def find_aspect(self, aid):
         """형상 id 로 형상 데이터를 찾는다 (숨김 형상 포함)."""
-        for _h in (UNDERBOSS_ASPECT, MAESTRO_ASPECT, BIGSIS_ASPECT, ORACLE_ASPECT):
-            if aid == _h["id"]:
-                return _h
-        return next((a for a in ASPECTS if a["id"] == aid), None)
+        return next((a for a in ALL_ASPECTS if a["id"] == aid), None)
 
 
     # ================================================================
