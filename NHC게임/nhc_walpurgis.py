@@ -5,11 +5,12 @@
 import random
 
 from nhc_data import *
+from nhc_wp_fx import WalpurgisFxMixin
 
 WP_BULLET_CAP = 7
 
 
-class WalpurgisMixin:
+class WalpurgisMixin(WalpurgisFxMixin):
     # ---------------- 판별 / 상태 ----------------
     def wp_id(self, u):
         if u is None or u.side != "ally":
@@ -177,7 +178,7 @@ class WalpurgisMixin:
             w["tears"] += n
             w["tear_turn"] += n
 
-    def wp_use_shot(self, u, t):
+    def wp_use_shot(self, u, tl):
         w = u.wp
         if w["shot"] <= 0 and w["pod"] > 0:
             w["pod"] -= 1
@@ -185,17 +186,19 @@ class WalpurgisMixin:
         if w["shot"] <= 0:
             return False
         w["shot"] -= 1
-        t.burn += 2
-        t.wp_d["spore"] = t.wp_d.get("spore", 0) + 1
+        for t in tl:
+            t.burn += 2
+            t.wp_d["spore"] = t.wp_d.get("spore", 0) + 1
         return True
 
-    def wp_use_pod(self, u, t):
+    def wp_use_pod(self, u, tl):
         w = u.wp
         if w["pod"] <= 0:
             return False
         w["pod"] -= 1
-        t.burn += 3
-        t.wp_d["spore"] = t.wp_d.get("spore", 0) + 2
+        for t in tl:
+            t.burn += 3
+            t.wp_d["spore"] = t.wp_d.get("spore", 0) + 2
         return True
 
     def wp_self_brk(self, u, n, name):
@@ -254,8 +257,12 @@ class WalpurgisMixin:
             if b >= 7:
                 w["bullets"] = 0
             self.wp_self_brk(u, b * 2, sk["name"])
-            hits = [H(50 + bonus, "T" if i == 0 else "O", post=lambda tg, d, b=b: self.wp_black(tg, b))
-                    for i in range(n)]
+            alive_n = sum(1 for e in self.enemies() if e.alive)
+            if n > 1 and n >= alive_n:        # 적 전체가 대상 — 한 번에 모두 사격
+                hits = [H(50 + bonus, "A", post=lambda tg, d, b=b: self.wp_black(tg, b))]
+            else:
+                hits = [H(50 + bonus, "T" if i == 0 else "O", post=lambda tg, d, b=b: self.wp_black(tg, b))
+                        for i in range(n)]
             hits[0]["end"] = lambda: w.__setitem__("bullets", min(WP_BULLET_CAP, w["bullets"] + 1))
         elif k in ("wp_redeye_1", "wp_redeye_2"):
             extra = 4 if k.endswith("1") else 6
@@ -273,7 +280,7 @@ class WalpurgisMixin:
         elif k in ("wp_mourn_1", "wp_mourn_2"):
             hits = [H(sk["dmg"], wing=3 if k.endswith("1") else 5)]
         elif k == "wp_mourn_3":
-            hits = [H(15, wing=2), H(15, wing=2), H(10, wing=1), H(20, wing=1, bf_extra=True)]
+            hits = [H(15, wing=2), H(15, wing=2), H(10, wing=1), H(20, bf_extra=True)]
         elif k in ("wp_love_1", "wp_love_2", "wp_love_3"):
             n = int(sk["desc"].split("획득")[0].split()[-1])
             hits = [H(sk["dmg"], end=lambda: self.wp_gain_love(u, n))]
@@ -312,7 +319,8 @@ class WalpurgisMixin:
         elif k == "wp_hornet_1":
             hits = [H(5, shot=True), H(5, shot=True)]
         elif k == "wp_hornet_2":
-            hits = [H(10, pod=True, split=True) for _ in range(3)]
+            hits = [H(10, pod=True, split=True), H(10, pod=True, split=True),
+                    H(10, "O", pod=True, split=True, fallback=True)]
         elif k == "wp_hornet_3":
             hits = [H(15, "T", shot=True)] + [H(15, "R", shot=True) for _ in range(2)]
             hits.append(H(30, "A", pod=True, split=True, spore_fixed=True,
@@ -328,7 +336,7 @@ class WalpurgisMixin:
             return
         w, aid, cost = u.wp, self.wp_id(u), sk.get("cost", 0)
         hits = self.wp_plan(u, sk)
-        col = {"wp_regret": WP_REGRET_C, "wp_bullet": WP_FIRE, "wp_redeye": WP_RED, "wp_mourn": WP_WING,
+        col = {"wp_regret": WP_REGRET_C, "wp_bullet": WP_NAVY_L, "wp_redeye": WP_RED, "wp_mourn": WP_WING,
                "wp_love": WP_LOVE, "wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE}[aid]
         if aid == "wp_love":
             self.wp_gain_love(u, cost)
@@ -357,44 +365,56 @@ class WalpurgisMixin:
                 tl = [random.choice(alive)] if alive else []
             elif h["who"] == "O":
                 pool = [e for e in alive if e.id not in state["used"]]
-                tl = [random.choice(pool)] if pool else []
+                tl = [random.choice(pool)] if pool else ([t] if h.get("fallback") and t.alive else [])
             else:
                 tl = [t] if t.alive else alive[:1]
             state["used"].update(e.id for e in tl)
             if not tl:
-                finish()
+                if h["who"] == "O":
+                    run(i + 1)
+                else:
+                    finish()
                 return
             if h.get("wing") is not None and not self.wp_use_wing(u, h["wing"], state):
                 run(i + 1)
                 return
-            one(i, h, tl, 0)
-
-        def one(i, h, tl, j):
-            if j >= len(tl):
-                run(i + 1)
-                return
-            tg = tl[j]
-            if not tg.alive:
-                one(i, h, tl, j + 1)
-                return
-            if (h.get("shot") and not self.wp_use_shot(u, tg)) or (h.get("pod") and not self.wp_use_pod(u, tg)):
+            if (h.get("shot") and not self.wp_use_shot(u, tl)) or (h.get("pod") and not self.wp_use_pod(u, tl)):
                 self.wp_hornet_dry(u, state)
                 run(i + 1)
                 return
-            dmg = h["dmg"]
-            if h.get("split") and tg is not t:
-                dmg = max(1, dmg // 2)
-            if h.get("wing"):
-                tg.wp_d["butterfly"] = tg.wp_d.get("butterfly", 0) + h["wing"]
-                self.fx_number(tg.id, "나비 +%d" % h["wing"], WP_WING, 14, dy=-12)
-            self.fx_slash(tg.id, 1, col)
+            fire(i, h, tl)
 
-            def after(dealt, tg=tg):
-                self.log("   └ %s에게 %d 피해." % (tg.name, dealt), col)
-                self.wp_on_hit(u, tg, dealt, h, lambda: one(i, h, tl, j + 1))
+        def fire(i, h, tl):
+            pending = [len(tl)]
 
-            self.schedule(260, lambda: self.apply_damage(
-                u, tg, dmg, "hit", after, skip_defense=bool(h.get("skip_def"))))
+            def fin():
+                pending[0] -= 1
+                if pending[0] == 0:
+                    self.schedule(tail[0], lambda: run(i + 1))
+            tail = [0]
+            plans = []
+            for tg in tl:
+                dmg = h["dmg"]
+                if h.get("split") and tg is not t:
+                    dmg = max(1, dmg // 2)
+                if h.get("wing"):
+                    tg.wp_d["butterfly"] = tg.wp_d.get("butterfly", 0) + h["wing"]
+                    self.fx_number(tg.id, "나비 +%d" % h["wing"], WP_WING, 14, dy=-12)
+                plans.append((tg, dmg))
+            r = self.wp_fx(u, sk, h, i, len(hits), tl)
+            ms, tail[0] = (r if isinstance(r, tuple) else (r, 0))
+
+            def hit_one(tg, dmg):
+                if not tg.alive:
+                    fin()
+                    return
+
+                def after(dealt):
+                    self.log("   └ %s에게 %d 피해." % (tg.name, dealt), col)
+                    self.wp_on_hit(u, tg, dealt, h, fin)
+                self.apply_damage(u, tg, dmg, "hit", after, skip_defense=bool(h.get("skip_def")))
+            for tg, dmg in plans:
+                self.schedule(ms, lambda tg=tg, dmg=dmg: hit_one(tg, dmg))
 
         run(0)
 
@@ -413,8 +433,8 @@ class WalpurgisMixin:
             w["wing"] -= n
             return True
         lack = n - w["wing"]
-        w["wing"] += lack
-        self.wp_self_brk(u, lack, "산나비·죽은나비 부족")
+        w["wing"] = WP_WING_MAX
+        self.wp_self_brk(u, (lack + 1) // 2, "산나비·죽은나비 부족")
         self.log("%s의 산나비·죽은나비가 부족해 시전이 중단됐다." % u.name, MUT)
         state["stop"] = True
         return False
@@ -438,6 +458,7 @@ class WalpurgisMixin:
         if aid == "wp_mourn" and t.alive:
             bf = t.wp_d.get("butterfly", 0)
             if bf > 0:
+                self.wp_fx_butterflies(t)
                 extras.append(bf)
                 t.wp_d["butterfly"] = bf - 1
                 bf2 = t.wp_d["butterfly"]
@@ -505,7 +526,7 @@ class WalpurgisMixin:
         w = getattr(u, "wp", {})
         b, F, D = [], "#FFFFFF", "#2A1C00"
         if aid == "wp_bullet":
-            b.append(("마탄 %d/%d" % (w["bullets"], WP_BULLET_CAP), WP_FIRE, D))
+            b.append(("마탄 %d/%d" % (w["bullets"], WP_BULLET_CAP), WP_NAVY, F))
         elif aid == "wp_redeye":
             b += [("적안 %d" % w["red"], WP_RED, F), ("참회 %d" % w["pen"], WP_PEN, D)]
             if w["white"] > 0:
