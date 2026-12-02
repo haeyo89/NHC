@@ -404,15 +404,32 @@ class WalpurgisMixin(WalpurgisFxMixin):
             r = self.wp_fx(u, sk, h, i, len(hits), tl)
             ms, tail[0] = (r if isinstance(r, tuple) else (r, 0))
 
-            def hit_one(tg, dmg):
+            queue = []
+            busy = [False]
+
+            def pump():
+                if busy[0] or not queue:
+                    return
+                tg, dmg = queue.pop(0)
                 if not tg.alive:
                     fin()
+                    pump()
                     return
+                busy[0] = True
+
+                def nxt():
+                    busy[0] = False
+                    fin()
+                    pump()
 
                 def after(dealt):
                     self.log("   └ %s에게 %d 피해." % (tg.name, dealt), col)
-                    self.wp_on_hit(u, tg, dealt, h, fin)
+                    self.wp_on_hit(u, tg, dealt, h, nxt)
                 self.apply_damage(u, tg, dmg, "hit", after, skip_defense=bool(h.get("skip_def")))
+
+            def hit_one(tg, dmg):
+                queue.append((tg, dmg))
+                pump()
             for tg, dmg in plans:
                 self.schedule(ms, lambda tg=tg, dmg=dmg: hit_one(tg, dmg))
 
