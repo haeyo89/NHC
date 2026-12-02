@@ -8,9 +8,10 @@ import random
 
 from nhc_data import *
 from nhc_wp_fx2 import WalpurgisFx2Mixin
+from nhc_wp_fx3 import WalpurgisFx3Mixin
 
 
-class WalpurgisFxMixin(WalpurgisFx2Mixin):
+class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin):
     def _wp_ring(self, cx, cy, r0, r1, color, dur=0.4, width=4, squash=0.7):
         ring = self.canvas.create_oval(cx, cy, cx, cy, outline=color, width=width, tags="fx")
 
@@ -93,6 +94,10 @@ class WalpurgisFxMixin(WalpurgisFx2Mixin):
                 return self.fx_wp_mourn(u, k, i, tl[0])
             if k.startswith(("wp_love", "wp_hate")):
                 return self.fx_wp_love(u, k, tl)
+            if k.startswith("wp_echo"):
+                return self.fx_wp_echo(u, k, i, total, tl)
+            if k.startswith("wp_hornet"):
+                return self.fx_wp_hornet(u, k, i, total, tl)
         except Exception as ex:           # 이펙트 오류가 전투를 멈추지 않게
             print("wp_fx error:", ex)
         col = {"wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE}.get(self.wp_id(u), DMG)
