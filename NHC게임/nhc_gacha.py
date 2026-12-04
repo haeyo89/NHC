@@ -41,6 +41,22 @@ class GachaMixin:
         unit = self.roster.get(aspect["char"])
         if not unit or unit.side != "ally":
             return
+        pair = {"wp_wedge_n": ("C", "wp_wedge_c"), "wp_wedge_c": ("N", "wp_wedge_n")}
+        if not getattr(self, "_pairing", False):
+            self._pairing = True
+            try:
+                if unit.aspect_id in pair and unit.aspect_id != aspect_id:      # 한쪽을 풀면 반대쪽도 해제
+                    ch, _id = pair[unit.aspect_id]
+                    other = self.roster.get(ch)
+                    if other and other.aspect_id == _id:
+                        self.equip_aspect(ch.lower() + "_base")
+                if aspect_id in pair:                                         # 한쪽을 끼면 반대쪽도 자동 장착
+                    ch, _id = pair[aspect_id]
+                    other = self.roster.get(ch)
+                    if _id in self.owned_aspects and other and other.aspect_id != _id:
+                        self.equip_aspect(_id)
+            finally:
+                self._pairing = False
         if unit.aspect_id != aspect_id:
             unit.fate_hp_spent = 0
             unit.fate_ready = False
@@ -411,34 +427,6 @@ class GachaMixin:
         # 형상 도감으로 이동 (장착은 도감에서)
         self.gbtn(ix, py + 142, 230, 30, "형상 도감 열기 · 장착 ▶" if not theme else "%s 형상 도감 · 장착 ▶" % theme["label"],
                   None, self.open_aspect_codex, bcol, True, 6)
-        if is_web:
-            chip_w = (iw - 246 - 3 * 6) / 4.0
-            for i, a in enumerate(SPIDER_ASPECTS):
-                cx = ix + 246 + i * (chip_w + 6)
-                owned = a["id"] in self.owned_aspects
-                hov = self.hover == ("gsp", i)
-                self.canvas.create_rectangle(cx, py + 142, cx + chip_w, py + 172,
-                                             fill=PANEL2 if hov else PANEL,
-                                             outline=bcol if owned else BRD, width=2 if hov else 1, tags="ui")
-                self.txt(cx + chip_w / 2, py + 157, "★★★ " + a["title"], 11, TXT if owned else MUT,
-                         bold=True, anchor="center")
-                self.buttons.append(dict(x=cx, y=py + 142, w=chip_w, h=30, key=("gsp", i), cb=lambda: None))
-        elif self.gacha_banner == "wal":
-            chip_w = (iw - 246 - (len(WAL_ASPECTS) - 1) * 4) / float(len(WAL_ASPECTS))
-            for i, a in enumerate(WAL_ASPECTS):
-                cx = ix + 246 + i * (chip_w + 4)
-                owned = a["id"] in self.owned_aspects
-                hov = self.hover == ("gwl", i)
-                self.canvas.create_rectangle(cx, py + 142, cx + chip_w, py + 172,
-                                             fill=PANEL2 if hov else PANEL,
-                                             outline=bcol if owned else BRD, width=2 if hov else 1, tags="ui")
-                self.txt(cx + chip_w / 2, py + 157, a["title"].split("/")[0][:6], 10, TXT if owned else MUT,
-                         bold=True, anchor="center")
-                self.buttons.append(dict(x=cx, y=py + 142, w=chip_w, h=30, key=("gwl", i), cb=lambda: None))
-        elif theme:
-            self.txt(ix + 246, py + 150, "이 테마 전용 형상은 아직 없다 (임시)", 11, MUT, mono=True)
-        else:
-            self.txt(ix + 246, py + 150, "해석한 형상은 도감에서 장착한다", 11, MUT, mono=True)
 
         # 해석 버튼
         bw = (iw - 12) / 2

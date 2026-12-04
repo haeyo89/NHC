@@ -840,10 +840,15 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     u.speed_fix = False
                     self.log("%s의 속도가 1로 고정됐다." % u.name, CURSE)
             else:
-                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u) + self.wp_speed_bonus(u)), 6)
+                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u) + self.wp_speed_bonus(u)), 6 + self.wp_speed_cap(u))
                 if u.ma_melody:                          # 선율 — 속도 +1 (최대 6)
                     u.speed = min(6, u.speed + 1)
 
+        _sp = [a for a in self.allies() if a.alive and a.aspect_id in ("wp_wedge_n", "wp_wedge_c")]
+        if len(_sp) == 2:                            # 쐐기사무소 N·C — 속도는 빠른 쪽에 맞춘다
+            _m = max(a.speed for a in _sp)
+            for a in _sp:
+                a.speed = _m
         actors = [u for u in self.units.values() if u.alive and not u.broken]
         if not actors:
             self.schedule(500, self.end_round)
@@ -1110,6 +1115,13 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
 
     def choose_evade(self):
         if self.state != "plan" or self.busy or not self.acting:
+            return
+        _sw = self.wp_wedge_evade_skill(self.acting)
+        if _sw:                                    # 쐐기 4 이상 — 회피 대신 꿰뚫기
+            self.acting.plan = _sw
+            self.log("%s: [%s] 발동 지정 → %s" % (self.acting.name, _sw["skill"]["name"],
+                                              self.units[_sw["target"]].name), WP_WEDGE)
+            self.next_ally_plan()
             return
         self.apply_evade(self.acting)
         self.acting.plan = dict(type="evade")
@@ -2370,6 +2382,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     self.or_mission(target, "공격 회피")
                 self.log("%s 회피 판정 %d vs %d → %s" %
                          (target.name, a, b, "완전 회피!" if dodged else "회피 실패"), BRKC)
+                if dodged and self.wp_id(target):
+                    self.wp_on_dodge(target, attacker)
                 self.finalize(attacker, target, 0 if dodged else raw, "dodge" if dodged else fx, cb,
                               no_break=no_break, hp_floor=hp_floor)
 

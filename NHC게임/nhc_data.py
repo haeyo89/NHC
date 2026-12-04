@@ -860,7 +860,8 @@ WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 #  · 형상 동작은 nhc_walpurgis.py, 수치는 여기서 고친다.
 # =============================================================================
 WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet",
-              "wp_dawn_n", "wp_dawn_d", "wp_dawn_h"]
+              "wp_dawn_n", "wp_dawn_d", "wp_dawn_h",
+              "wp_wedge_n", "wp_wedge_c"]
 WP_REGRET_C = "#9AA7B8"
 WP_FIRE = "#FF6A3D"
 WP_RED = "#E5484D"
@@ -883,6 +884,11 @@ WP_PETAL_MAX = 30
 WP_DAWN = "#FF8A2E"       # 새벽사무소 — 주황/불길/노랑/빨강
 WP_DAWN_Y = "#FFD23F"
 WP_DAWN_R = "#E5412D"
+WP_WEDGE = "#FFE680"        # 쐐기사무소 — 노랑/하양 창
+WP_WEDGE_N = "#FF8FC4"      # N: 핑크빛
+WP_WEDGE_C = "#BFE9FF"      # C: 반짝임
+WP_WEDGE_MAX = 8
+WP_INTEL_MAX = 5
 WP_COFFIN_MAX = 30         # 불꽃나비의 관 / 새벽불 최대값
 WP_SHOT_MAX, WP_POD_MAX = 10, 6    # 포자탄 / 포자산탄 최대값
 
@@ -1104,16 +1110,56 @@ WP_DAWN_H_ASPECT = dict(id="wp_dawn_h", char="H", title="새벽사무소 대표/
     "   전투 시작 시 새벽불 0 · 스킬 SP 소비량만큼 획득 (최대 30) · 30이면 스킬 3 → 스킬 3-2",
     "   새벽사무소 형상이 적에게 스킬을 사용하면 스킬 1로 공격(턴당 1회)",
 ])
+
+# ---- 쐐기사무소 해결사 N / C (라이브러리 오브 루이나) — 마상창 ----
+_LOR_WEDGE = "특별해석 {발푸르기스의 밤} 전용 형상 (라이브러리 오브 루이나) — 쐐기사무소 N·C 는 함께 장착된다"
+WP_WEDGE_N_SKILLS = [
+    _wp_sk("격돌", 2, "wp_wn_1", 15, "지정한 대상에게 15 피해"),
+    _wp_sk("여세를 몰아", 4, "wp_wn_2", 30, "지정한 대상에게 30 피해 · 추가 격파피해 5"),
+    _wp_sk("창 휩쓸기", 6, "wp_wn_3", 15, "3회 적중 (연 이외의 효과로 추가 적중하지 않음) / 15 · 15 · 15 피해 / 3타: 추가 격파피해 5"),
+]
+WP_WEDGE_N_X = _wp_sk("빠르고 확실하게 꿰뚫어주마", 0, "wp_wn_x", 20,
+                      "SP 소비/획득 없음 / 3회 적중 / 20 · 20 · 20 피해 / 3타: 추가 격파피해 10 · 대상의 쐐기-C 제거")
+WP_WEDGE_C_SKILLS = [
+    _wp_sk("격돌", 2, "wp_wc_1", 20, "지정한 대상에게 20 피해"),
+    _wp_sk("빈틈 노리기", 4, "wp_wc_2", 40, "지정한 대상에게 40 피해 · 추가 격파피해 5"),
+    _wp_sk("창 휩쓸기", 6, "wp_wc_3", 15, "3회 적중 (연 이외의 효과로 추가 적중하지 않음) / 15 · 20 · 25 피해 / 3타: 추가 격파피해 5"),
+]
+WP_WEDGE_C_X = _wp_sk("빈틈 없이 확실하게 꿰뚫어주지", 0, "wp_wc_x", 20,
+                      "SP 소비/획득 없음 / 3회 적중 / 20 · 20 · 25 피해 / 3타: 추가 격파피해 15 · 대상의 쐐기-N 제거")
+_WEDGE_TIP = [
+    "패시브: 쐐기 박기",
+    "   전투 시작 시 전장파악 1 · 매턴 1 증가 (최대 5)",
+    "   적에게 25 이상 피해를 입히거나 회피에 성공해 공격자가 있으면 적에게 쐐기 1 부여 (턴당 1회, 최대 8)",
+    "   쐐기: 수치만큼 대상이 매턴 격파피해를 입음 · 반대쪽 해결사의 특수 스킬이 제거",
+    "   전장파악: 1 속도 최대값 +1 · 2 속도 최대값 +2 · 3 공격력 +3 · 4 격파피해 +5 · 5 받는 피해 -10",
+    "   N/C 중 하나를 장착하면 반대쪽도 자동 장착 · 속도는 빠른 쪽에 맞춤",
+]
+WP_WEDGE_N_ASPECT = dict(id="wp_wedge_n", char="N", title="쐐기사무소 해결사/N", star=3, desc=_LOR_WEDGE,
+                         skills=WP_WEDGE_N_SKILLS, theme="wal", aux=[WP_WEDGE_N_X], tip=[
+    "기본효과: 집중좀 해요!"] + _WEDGE_TIP + [
+    "   회피 사용 시 대상의 쐐기-C 가 4 이상이면 회피 → [빠르고 확실하게 꿰뚫어주마] (턴당 1회)",
+    "연: 제가 알아서 한다구요! — 쐐기사무소/C 와 같은 스킬 사용 시 스킬1 +10 · 스킬2 +15/격파 +10 · 스킬3 적중 +1 · 특수 +25",
+    "연: 새벽에 등을 맞대고 — 새벽사무소 해결사/D 의 정오의 해체에 화상 2 · 추가 격파피해 5",
+])
+WP_WEDGE_C_ASPECT = dict(id="wp_wedge_c", char="C", title="쐐기사무소 해결사/C", star=3, desc=_LOR_WEDGE,
+                         skills=WP_WEDGE_C_SKILLS, theme="wal", aux=[WP_WEDGE_C_X], tip=[
+    "기본효과: 내 움직임에 맞추시게!"] + _WEDGE_TIP + [
+    "   회피 사용 시 대상의 쐐기-N 이 4 이상이면 회피 → [빈틈 없이 확실하게 꿰뚫어주지] (턴당 1회)",
+    "연: 뒤는 봐주시게나! — 쐐기사무소/N 과 같은 스킬 사용 시 스킬1 +10 · 스킬2 +15/격파 +10 · 스킬3 적중 +1 · 특수 마지막 +25",
+    "연: 새벽에 등을 맞대고 — 새벽사무소 해결사/D 의 정오의 해체에 화상 2 · 추가 격파피해 5",
+])
 WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
                WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT,
-               WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT]
+               WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT,
+               WP_WEDGE_N_ASPECT, WP_WEDGE_C_ASPECT]
 ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS
 GACHA_BANNERS = [
     dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
     dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
          sub="★★★ 은 거미집 형상 4종만 등장한다"),
     dict(id="wal", name="특별해석 {발푸르기스의 밤}", color=WAL_COLOR,
-         sub="★★★ 은 로보토미 코퍼레이션 형상 11종만 등장한다"),
+         sub="★★★ 확률 2배 이벤트 · ★★★ 은 이 테마 전용 형상 13종만 등장한다"),
 ]
 BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
 
@@ -1138,6 +1184,8 @@ def banner_rates(banner):
     """등급별 확률(%) — 이 테마에 없는 등급은 빠지고 나머지가 100%가 되도록 맞춘다."""
     pool = banner_aspects(banner)
     base = {1: 69.3, 2: 29.7, 3: 1.0}
+    if banner == "wal":
+        base = {1: 68.6, 2: 29.4, 3: 2.0}      # 3성 확률 2배 이벤트
     have = {st: v for st, v in base.items() if any(a["star"] == st for a in pool)}
     tot = sum(have.values())
     return {st: v * 100.0 / tot for st, v in have.items()}
@@ -1299,6 +1347,12 @@ WAL_EFFECTS = [
          desc="새벽사무소 형상 3인 이상 참여 시 모두 3 획득 / 자신의 공격이 적중하면 수치만큼 화상 부여 (일반 공격 포함)"),
     dict(id="wp_blaze", cat="buff", name="작열지대", color=WP_DAWN_R, scope="새벽사무소 대표/H",
          desc="새벽사무소 형상 3인 이상 참여 시 활성화 / 화상이 발동해도 전부 제거되지 않고 수치/2 만큼만 감소 / 필드가 불타듯 일렁인다"),
+    dict(id="wp_wedge", cat="debuff", name="쐐기-N / 쐐기-C", color=WP_WEDGE, scope="쐐기사무소 해결사/N · C",
+         desc="25 이상의 피해를 입히거나 회피에 성공하면 부여 (턴당 1회) / 최대값 8 / 수치만큼 대상이 매턴 격파피해 / "
+              "반대쪽 해결사의 특수 스킬 사용 시 제거"),
+    dict(id="wp_intel", cat="buff", name="전장파악", color=WP_WEDGE_N, scope="쐐기사무소 해결사/N · C",
+         desc="전투 시작 시 1 · 매턴 1 증가 / 최대값 5 / 1 속도 최대값 +1 · 2 속도 최대값 +2 · 3 공격력 +3 · 4 격파피해 +5 · "
+              "5 받는 피해 -10 (1 미만으로 감소하지 않음)"),
     dict(id="wp_coffin", cat="gauge", name="불꽃나비의 관", color=WP_DAWN_Y, scope="새벽사무소 해결사/D",
          desc="전투 시작 시 0 / 스킬 SP 소비량만큼 획득 / 최대값 30 / 스킬 1·2·3 강화 · "
               "30이면 스킬 3-2 · 방어 대신 정오의 해체 / 사용 후 소비"),

@@ -10,6 +10,9 @@ from nhc_wp_fx import WalpurgisFxMixin
 WP_BULLET_CAP = 7
 
 
+WEDGE_IDS = ("wp_wedge_n", "wp_wedge_c")
+
+
 class WalpurgisMixin(WalpurgisFxMixin):
     # ---------------- 판별 / 상태 ----------------
     def wp_id(self, u):
@@ -43,6 +46,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
             w = dict(coffin=0, coffin_pre=0, trig_round=None, trig_n=0)
         elif aid == "wp_dawn_h":
             w = dict(fire=0, fire_pre=0, trig_round=None)
+        elif aid in WEDGE_IDS:
+            w = dict(intel=1, wedge_round=None, last=(0, 0), evade_round=None, fx_ren=False)
         u.wp = w
         if aid == "wp_dawn_h" and self.wp_blaze():
             self._blaze_on = False
@@ -114,6 +119,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
             bonus += 5
         elif aid == "wp_hornet" and w["ph"] >= 2:
             bonus += 5
+        elif aid in WEDGE_IDS and w["intel"] >= 3:
+            bonus += 3
         return bonus
 
     def wp_reduce(self, target, dmg):
@@ -127,7 +134,52 @@ class WalpurgisMixin(WalpurgisFxMixin):
             cut = 10
         elif aid == "wp_hornet" and w["ph"] >= 1:
             cut = 10
+        elif aid in WEDGE_IDS and w["intel"] >= 5:
+            cut = 10
         return max(1, dmg - cut) if cut else dmg
+
+    def wp_speed_cap(self, u):
+        """전장파악 1: 속도 최대값 +1 · 2 이상: +2."""
+        if self.wp_id(u) in WEDGE_IDS:
+            return min(2, u.wp["intel"])
+        return 0
+
+    def wp_wedge_partner(self, u):
+        return next((a for a in self.allies() if a is not u and a.aspect_id in WEDGE_IDS), None)
+
+    def wp_wedge_key(self, u):
+        return "wedgeN" if u.aspect_id == "wp_wedge_n" else "wedgeC"
+
+    def wp_wedge_add(self, u, t, why):
+        w = u.wp
+        if not t.alive or w["wedge_round"] == self.round:
+            return
+        key = self.wp_wedge_key(u)
+        if t.wp_d.get(key, 0) >= WP_WEDGE_MAX:
+            return
+        w["wedge_round"] = self.round
+        t.wp_d[key] = t.wp_d.get(key, 0) + 1
+        self.fx_number(t.id, "쐐기 +1", WP_WEDGE, 14, dy=-12)
+        self.log("[쐐기 박기] %s에게 %s 부여 (%s) — %d." % (
+            t.name, "쐐기-N" if key == "wedgeN" else "쐐기-C", why, t.wp_d[key]), WP_WEDGE)
+
+    def wp_on_dodge(self, u, attacker):
+        if self.wp_id(u) in WEDGE_IDS and attacker is not None and attacker.side == "enemy":
+            self.wp_wedge_add(u, attacker, "회피 성공")
+
+    def wp_wedge_evade_skill(self, u):
+        """회피 → 빠르고 확실하게 꿰뚫어주마 (반대쪽 쐐기 4 이상인 적이 있을 때, 턴당 1회). 대체됐으면 스킬 계획을 돌려준다."""
+        w = u.wp
+        if self.wp_id(u) not in WEDGE_IDS or w["evade_round"] == self.round:
+            return None
+        other = "wedgeC" if u.aspect_id == "wp_wedge_n" else "wedgeN"
+        cands = [e for e in self.enemies() if e.alive and e.wp_d.get(other, 0) >= 4]
+        if not cands:
+            return None
+        w["evade_round"] = self.round
+        tg = max(cands, key=lambda e: e.wp_d.get(other, 0))
+        return dict(type="skill", idx=-1, skill=WP_WEDGE_N_X if u.aspect_id == "wp_wedge_n" else WP_WEDGE_C_X,
+                    target=tg.id)
 
     def wp_speed_bonus(self, u):
         return 1 if self.is_wp(u, "wp_hornet") and u.wp["ph"] >= 3 else 0
@@ -184,6 +236,13 @@ class WalpurgisMixin(WalpurgisFxMixin):
                 u.brk = max(1, u.brk - 3)
                 w["shot"], w["pod"] = WP_SHOT_MAX, WP_POD_MAX
                 self.log("[호넷-변조] 포자탄·포자산탄을 모두 보충했다 (격파체력 -3).", WP_SPORE)
+        for u in self.allies():
+            if u.alive and self.wp_id(u) in WEDGE_IDS and self.round > 1:
+                u.wp["intel"] = min(WP_INTEL_MAX, u.wp["intel"] + 1)
+        for e in self.enemies():
+            n = e.wp_d.get("wedgeN", 0) + e.wp_d.get("wedgeC", 0)
+            if e.alive and n > 0:
+                self.ub_break_fixed(e, n, "쐐기")
         for e in self.enemies():
             bf = e.wp_d.get("butterfly", 0)
             if e.alive and bf > 0:
@@ -389,6 +448,41 @@ class WalpurgisMixin(WalpurgisFxMixin):
             hits = self.wp_plan_dawn_d(u, k, H)
         elif k.startswith("wp_dh_"):
             hits = self.wp_plan_dawn_h(u, k, H)
+        elif k.startswith(("wp_wn_", "wp_wc_")):
+            hits = self.wp_plan_wedge(u, k, H)
+        return hits
+
+    def wp_plan_wedge(self, u, k, H):
+        w = u.wp
+        isn = k.startswith("wp_wn_")
+        slot = k[-1]
+        table = {
+            True: {"1": [(15, 0)], "2": [(30, 5)], "3": [(15, 0), (15, 0), (15, 5)], "x": [(20, 0), (20, 0), (20, 10)]},
+            False: {"1": [(20, 0)], "2": [(40, 5)], "3": [(15, 0), (20, 0), (25, 5)], "x": [(20, 0), (20, 0), (25, 15)]},
+        }[isn]
+        rows = [list(r) for r in table[slot]]
+        pt = self.wp_wedge_partner(u)
+        ren = bool(pt and pt.alive and not pt.broken and pt.wp.get("last") == (self.round, slot))
+        w["last"] = (self.round, slot)
+        w["fx_ren"] = ren
+        if ren:
+            self.log("연: [%s] — %s와 같은 스킬로 합공!" % ("제가 알아서 한다구요!" if isn else "뒤는 봐주시게나!", pt.name),
+                     WP_WEDGE)
+            if slot == "1":
+                rows[0][0] += 10
+            elif slot == "2":
+                rows[0][0] += 15
+                rows[0][1] += 10
+            elif slot == "3":
+                rows.append(list(rows[-1]))
+            else:
+                rows[-1][0] += 25
+        if w["intel"] >= 4 and slot != "x":
+            rows[-1][1] += 5
+        hits = [H(d, brk=b) if b else H(d) for d, b in rows]
+        if slot == "x":
+            key = "wedgeC" if isn else "wedgeN"
+            hits[-1]["post"] = lambda tg, d: tg.wp_d.pop(key, None)
         return hits
 
     def wp_plan_dawn_n(self, u, k, H):
@@ -427,6 +521,7 @@ class WalpurgisMixin(WalpurgisFxMixin):
             return [H(15, "T" if i == 0 else "R", post=burn(2)) for i in range(5)]
         hits = [H(15, "T" if i == 0 else "R", post=burn(3)) for i in range(4)]
         hits.append(H(20, "R", brk=15, brk_name="정오의 해체",
+                      post=lambda tg, d: self.wp_dawn_back_to_back(tg),
                       end=lambda: (w.__setitem__("coffin", 0), self.log("[불꽃나비의 관] 전부 소비했다.", WP_DAWN_Y))))
         return hits
 
@@ -446,6 +541,19 @@ class WalpurgisMixin(WalpurgisFxMixin):
         hits[-1]["end"] = lambda: (w.__setitem__("fire", 0), self.log("[새벽불] 전부 소비했다.", WP_DAWN))
         return hits
 
+    def wp_dawn_back_to_back(self, tg):
+        """연: 새벽에 등을 맞대고 — 쐐기사무소 N·C 가 정오의 해체에 화상 2 · 추가 격파피해 5 를 보탠다."""
+        for s in [a for a in self.allies() if a.aspect_id in WEDGE_IDS and a.alive and not a.broken]:
+            if not tg.alive:
+                break
+            self.log("연: [새벽에 등을 맞대고] %s의 가세!" % s.name, WP_WEDGE)
+            try:
+                self.fx_wp_wedge_assist(s, tg)
+            except Exception as ex:
+                print("wedge assist fx:", ex)
+            self.wp_burn(tg, 2)
+            self.ub_break_fixed(tg, 5, "새벽에 등을 맞대고")
+
     def wp_gain_coffin(self, u, n):
         w = u.wp
         if n > 0:
@@ -463,7 +571,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
         hits = self.wp_plan(u, sk)
         col = {"wp_regret": WP_REGRET_C, "wp_bullet": WP_NAVY_L, "wp_redeye": WP_RED, "wp_mourn": WP_WING,
                "wp_love": WP_LOVE, "wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE,
-               "wp_dawn_n": WP_DAWN, "wp_dawn_d": WP_DAWN_Y, "wp_dawn_h": WP_DAWN}[aid]
+               "wp_dawn_n": WP_DAWN, "wp_dawn_d": WP_DAWN_Y, "wp_dawn_h": WP_DAWN,
+               "wp_wedge_n": WP_WEDGE_N, "wp_wedge_c": WP_WEDGE}[aid]
         if aid == "wp_dawn_d":
             w["coffin_pre"] = w["coffin"]
         if aid == "wp_love":
@@ -609,6 +718,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
         if aid == "wp_hornet" and ((not t.alive and spore_before > 0) or (t.alive and t.wp_d.get("spore", 0) >= 15)):
             w["ph"] = min(3, w["ph"] + 1)
             self.log("[충성 페로몬] %d." % w["ph"], WP_SPORE)
+        if aid in WEDGE_IDS and dealt >= 25:
+            self.wp_wedge_add(u, t, "25 이상 피해")
         if self.wp_dawn_stack(u) and t.alive and dealt > 0:
             self.wp_burn(t, self.wp_dawn_stack(u))
         if aid == "wp_dawn_n" and w["wax"] and t.alive and w["wax_burn_round"] != self.round and dealt > 0:
@@ -768,6 +879,10 @@ class WalpurgisMixin(WalpurgisFxMixin):
                 b.append(("새벽불 %d/%d" % (w["fire"], WP_COFFIN_MAX), WP_DAWN, D))
             if self.wp_dawn_active():
                 b.append(("새벽사무소 3", WP_DAWN, D))
+        elif aid in WEDGE_IDS:
+            b.append(("전장파악 %d/%d" % (w["intel"], WP_INTEL_MAX), WP_WEDGE_N if aid == "wp_wedge_n" else WP_WEDGE_C, D))
+            if self.wp_wedge_partner(u) is not None:
+                b.append(("집중좀 해요!" if aid == "wp_wedge_n" else "내 움직임에 맞추시게!", WP_WEDGE, D))
         for key, name, col in (("black", "흑염", WP_BLACK), ("spore", "포자", WP_SPORE),
                                ("butterfly", "나비", WP_WING)):
             v = getattr(u, "wp_d", {}).get(key, 0)

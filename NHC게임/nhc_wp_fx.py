@@ -10,9 +10,10 @@ from nhc_data import *
 from nhc_wp_fx2 import WalpurgisFx2Mixin
 from nhc_wp_fx3 import WalpurgisFx3Mixin
 from nhc_wp_fx4 import WalpurgisFx4Mixin
+from nhc_wp_fx5 import WalpurgisFx5Mixin
 
 
-class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin):
+class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin, WalpurgisFx5Mixin):
     def _wp_ring(self, cx, cy, r0, r1, color, dur=0.4, width=4, squash=0.7):
         ring = self.canvas.create_oval(cx, cy, cx, cy, outline=color, width=width, tags="fx")
 
@@ -99,6 +100,8 @@ class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin):
                 return self.fx_wp_echo(u, k, i, total, tl)
             if k.startswith("wp_hornet"):
                 return self.fx_wp_hornet(u, k, i, total, tl)
+            if k.startswith(("wp_wn_", "wp_wc_")):
+                return self.fx_wp_wedge(u, sk, h, i, total, tl)
             if k.startswith(("wp_dn_", "wp_dd_", "wp_dh_")):
                 return self.fx_wp_dawn(u, sk, h, i, total, tl)
         except Exception as ex:           # 이펙트 오류가 전투를 멈추지 않게
