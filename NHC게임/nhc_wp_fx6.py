@@ -78,18 +78,42 @@ class WalpurgisFx6Mixin:
             self._sp_streak(ox, oy, tx, ty, pal, ms - 0.16, 0.2, 12)
             return int(ms * 1000), 240
         if k == "wp_wd_3":                                  # 찌르기 → 고쳐 잡고 찌르기 → 들어올리기 → 깊게 → 내던지기
-            self._sp_thrust(ox, oy, tid, pal, 0.0, 0.26, kf1, 0.9, 0.7)
-            self._sp_thrust(ox, oy, tid, pal, 0.45, 0.3, [(0, 0), (0.2, -0.35), (0.45, 1.0), (1, 0)], 1.0, 0.8)
-            self._wd_lift([tg], 0.85)
-            self._sp_thrust(ox, oy, tid, pal, 1.15, 0.42, [(0, 0), (0.25, -0.4), (0.5, 1.0), (1, 0.4)], 1.4, 1.5)
-            self._sp_streak(tx, ty - 170, tx, ty + 90, pal, 1.65, 0.2, 14)
-            self._wd_slam_ring(tx, ty + 90, 1.75)
+            a = math.atan2(ty - oy, tx - ox)
+            ca, sa = math.cos(a), math.sin(a)
+            dist = math.hypot(tx - ox, ty - oy)
+            d_in, d_deep = dist + 4, dist + 52
+            DUR = 2.0
+            ease = lambda f: f * f * (3 - 2 * f)
+
+            def pose(p):                                   # 찌른 창을 그대로 두었다가 → 더 깊게 → 그 자리에서 바닥으로
+                if p < 0.12:
+                    d, lift, ang, dx, dy = 70 + (d_in - 70) * ease(p / 0.12), 0, a, 0, 0
+                elif p < 0.4:
+                    d, lift, ang, dx, dy = d_in, 0, a, math.sin(p * 90) * 1.5, 0
+                elif p < 0.5:
+                    d, lift, ang, dx, dy = d_in + (d_deep - d_in) * ease((p - 0.4) / 0.1), 0, a, 0, 0
+                elif p < 0.72:
+                    d, lift, ang, dx, dy = d_deep, 62 * ease((p - 0.5) / 0.22), a - 0.18 * ease((p - 0.5) / 0.22), 0, 0
+                else:
+                    f = ease(min(1.0, (p - 0.72) / 0.14))
+                    d, lift, ang, dx, dy = d_deep, 62 * (1 - f), a + (math.pi / 2 - a) * f, 0, 0
+                    px, py = ox + ca * d, oy + sa * d - 62
+                    return px + (tx - px) * f, py + (ty + 92 - py) * f, ang, 1.0
+                return ox + ca * d + dx, oy + sa * d - lift + dy, ang, 1.0
+            self._sp_wpn(pal, pose, DUR, 0.0)
+            self.root.after(240, lambda: self._sp_hit(tid, pal, 0.8))
+            self.root.after(1000, lambda: self._sp_hit(tid, pal, 1.5))
+            self._sp_streak(ox + ca * 70, oy + sa * 70, tx, ty, pal, 0.1, 0.16, 8)
+            self._sp_streak(ox + ca * 70, oy + sa * 70, tx + 40, ty, pal, 0.85, 0.18, 12)
+            self._wd_lift([tg], 1.1)
+            self._sp_streak(tx, ty - 170, tx, ty + 92, pal, 1.55, 0.2, 14)
+            self._wd_slam_ring(tx, ty + 92, 1.68)
             if ren and dawn_h is not None:                  # 합공 — 대표/H 가 3번 베며 적 뒤로, 깊게 찌를 때 아래로 함께
                 dp = self._dw_pal()
                 for n, beta in enumerate((20, 160, 40)):
                     self._dw_cut(tid, beta, dp, n * 0.12, 0.25, 250, ("sword", 150), 1, 0.7)
                 self._sp_streak(tx - 160, ty + 10, tx + 170, ty - 8, dp, 0.4, 0.2, 9)
-                self._dw_cut(tid, 90, dp, 1.33, 0.3, 300, ("sword", 160), 1, 1.2)
+                self._dw_cut(tid, 90, dp, 0.95, 0.3, 300, ("sword", 160), 1, 1.2)
             return 1750, 220
         if k == "wp_wd_3b":                                 # 전방을 가로지르며 찌르기
             base = 0.0
