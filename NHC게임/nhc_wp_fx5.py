@@ -29,8 +29,8 @@ class WalpurgisFx5Mixin:
         cv = self.canvas
 
         def go():
-            grip = cv.create_line(0, 0, 0, 0, fill="#B58A00", width=8, capstyle="round", tags="fx")
-            shaft = cv.create_line(0, 0, 0, 0, fill="#FFF3C4", width=5, capstyle="round", tags="fx")
+            grip = cv.create_line(0, 0, 0, 0, fill=pal.get("grip", "#B58A00"), width=8, capstyle="round", tags="fx")
+            shaft = cv.create_line(0, 0, 0, 0, fill=pal.get("shaft", "#FFF3C4"), width=5, capstyle="round", tags="fx")
             blade = cv.create_polygon(0, 0, 0, 0, 0, 0, fill=pal["mid"], outline=pal["tint"], width=3, tags="fx")
             vein = cv.create_line(0, 0, 0, 0, fill=pal["core"], width=2, tags="fx")
             items = [grip, shaft, blade, vein]
@@ -46,20 +46,21 @@ class WalpurgisFx5Mixin:
                 nx, ny = -sn, c
                 L = 190 * s
                 bl = L / 3.0
-                w = 15 * s
+                w = 15 * s * pal.get("bw", 1.0)
+                tp = pal.get("tip", 0.42)
                 bx, by = tx - c * bl, ty - sn * bl
                 ex, ey = tx - c * L, ty - sn * L
 
                 def pt(d, o):
                     return tx - c * d + nx * o, ty - sn * d + ny * o
-                cv.coords(blade, tx, ty, *pt(bl * 0.42, w), *pt(bl, w * 0.5), *pt(bl, -w * 0.5), *pt(bl * 0.42, -w))
+                cv.coords(blade, tx, ty, *pt(bl * tp, w), *pt(bl, w * 0.5), *pt(bl, -w * 0.5), *pt(bl * tp, -w))
                 cv.coords(vein, tx - c * 4, ty - sn * 4, bx, by)
                 cv.coords(shaft, bx, by, ex, ey)
                 cv.coords(grip, ex, ey, tx - c * (L * 0.68), ty - sn * (L * 0.68))
                 f = max(0.0, (p - 0.86) / 0.14)
                 if f > 0:
-                    cv.itemconfig(grip, fill=lerp_color("#B58A00", BG, f))
-                    cv.itemconfig(shaft, fill=lerp_color("#FFF3C4", BG, f))
+                    cv.itemconfig(grip, fill=lerp_color(pal.get("grip", "#B58A00"), BG, f))
+                    cv.itemconfig(shaft, fill=lerp_color(pal.get("shaft", "#FFF3C4"), BG, f))
                     cv.itemconfig(blade, fill=lerp_color(pal["mid"], BG, f), outline=lerp_color(pal["tint"], BG, f))
                     cv.itemconfig(vein, fill=lerp_color(pal["core"], BG, f))
             self.add_fx(items, dur, up)

@@ -861,7 +861,7 @@ WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 # =============================================================================
 WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet",
               "wp_dawn_n", "wp_dawn_d", "wp_dawn_h",
-              "wp_wedge_n", "wp_wedge_c"]
+              "wp_wedge_n", "wp_wedge_c", "wp_wedge_d"]
 WP_REGRET_C = "#9AA7B8"
 WP_FIRE = "#FF6A3D"
 WP_RED = "#E5484D"
@@ -887,6 +887,10 @@ WP_DAWN_R = "#E5412D"
 WP_WEDGE = "#FFE680"        # 쐐기사무소 — 노랑/하양 창
 WP_WEDGE_N = "#FF8FC4"      # N: 핑크빛
 WP_WEDGE_C = "#BFE9FF"      # C: 반짝임
+WP_WD_NAVY = "#4C6FD6"       # 쐐기사무소 대표/D — 네이비·회색
+WP_WD_GRAY = "#98A4BC"
+WP_VIC_MAX = 30
+WP_LINK_MAX = 5
 WP_WEDGE_MAX = 8
 WP_INTEL_MAX = 5
 WP_COFFIN_MAX = 30         # 불꽃나비의 관 / 새벽불 최대값
@@ -1149,17 +1153,42 @@ WP_WEDGE_C_ASPECT = dict(id="wp_wedge_c", char="C", title="쐐기사무소 해�
     "연: 뒤는 봐주시게나! — 쐐기사무소/N 과 같은 스킬 사용 시 스킬1 +10 · 스킬2 +15/격파 +10 · 스킬3 적중 +1 · 특수 마지막 +25",
     "연: 새벽에 등을 맞대고 — 새벽사무소 해결사/D 의 정오의 해체에 화상 2 · 추가 격파피해 5",
 ])
+WP_WEDGE_D_SKILLS = [
+    _wp_sk("쾌속 찌르기", 1, "wp_wd_1", 20, "지정한 대상에게 20 피해"),
+    _wp_sk("섬광의 창", 3, "wp_wd_2", 15, "2회 적중 (외부 효과로 추가 적중하지 않음) / 15 피해 / 25 피해 · 고정 격파피해 5"),
+    _wp_sk("꿰뚫기", 6, "wp_wd_3", 60, "지정한 대상에게 60 피해 / 연: 새벽사무소 대표/H 가 전투 가능하면 피해 +5 · 화상 2 · 새벽의 연계 +1"),
+]
+WP_WEDGE_D_S3B = _wp_sk("쐐기 대형 전개", 0, "wp_wd_3b", 5,
+                        "SP 소비/획득 없음 / 마지막으로 공격한 대상 지정 / 3회 적중 (추가 적중 불가) / 5 · 10 · 10 피해 / 이후 승기 전부 소모 / "
+                        "연: 쐐기사무소 N·C 가 전투 가능하면 피해 +10 · 추가 격파피해 +5 · 새벽의 연계 +1")
+WP_WEDGE_D_S33 = _wp_sk("..전원 격돌 준비", 6, "wp_wd_3c", 20,
+                        "모든 적 3회 적중 (추가 적중 불가) / 20 · 15 · 35 피해 / 3타: 승기 20 미만이면 승기 10 획득 / 이후 새벽의 연계 전부 소모")
+WP_WEDGE_D_S34 = _wp_sk("새벽 뒤 꿰뚫어오는 쐐기", 6, "wp_wd_3d", 20,
+                        "모든 적 3회 적중 (추가 적중 불가) / 20 · 20 · 55 피해 · 고정 격파피해 15 / 3타: 승기 20 미만이면 승기 10 획득 / 이후 새벽의 연계 전부 소모")
+WP_WEDGE_D_ASPECT = dict(id="wp_wedge_d", char="D", title="쐐기사무소 대표/D", star=3, desc=_LOR_WEDGE.replace("쐐기사무소 N·C 는 함께 장착된다", "쐐기사무소 대표"),
+                         skills=WP_WEDGE_D_SKILLS, theme="wal", aux=[WP_WEDGE_D_S3B, WP_WEDGE_D_S33, WP_WEDGE_D_S34], tip=[
+    "기본효과: 쐐기 사무소 — 쐐기사무소 형상이 본인 포함 3인 이상이면 모두에게 [쐐기사무소 3] 부여 (전투당 1회)",
+    "   쐐기사무소: 공격력이 수치만큼 증가 · 턴 종료 시 1 감소 · 0이면 소멸",
+    "패시브: 새벽 쐐기 — 전투 시작 시 승기 0 · SP 소비량만큼 승기 획득 (최대 30)",
+    "   승기 25 이상이면 행동 종료 후 [쐐기 대형 전개](스킬 3-2) 자동 사용 (턴당 1회) · 사용 후 승기 전부 소모",
+    "   전투불능 피해를 받으면 그 턴 동안 버티고, 다음 턴 격파 상태면 해제하며 체력·격파체력 절반 회복 (전투당 1회)",
+    "   새벽의 연계 4: 스킬 3 → 3-3 / 5: 스킬 3 → 3-4 (턴당 1회)",
+    "연: 그 전에 끝내는게 낫지 않겠나? — 새벽사무소 대표/H 의 스킬 3-2 적중 시 화상 3 · 추가 격파피해 5 /",
+    "   D 의 스킬 3 에 대표/H 가 전투 가능하면 피해 +5 · 화상 2 · 새벽의 연계 +1",
+    "연: 드잡이질은 돌아가서 하도록 — 스킬 3-2 에 쐐기사무소 N·C 가 전투 가능하면 피해 +10 · 추가 격파피해 5 · 연계 +1",
+    "연: 침입로 확보, 전원 격돌! — 새벽사무소(해결사/N 제외) 형상 보유 + 쐐기사무소 3인 이상이면 3-3 피해 +25 · 화상 1 / 3-4 피해 +35 · 고정 격파피해 +10 · 화상 2",
+])
 WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
                WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT,
                WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT,
-               WP_WEDGE_N_ASPECT, WP_WEDGE_C_ASPECT]
+               WP_WEDGE_N_ASPECT, WP_WEDGE_C_ASPECT, WP_WEDGE_D_ASPECT]
 ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS
 GACHA_BANNERS = [
     dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
     dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
          sub="★★★ 은 거미집 형상 4종만 등장한다"),
     dict(id="wal", name="특별해석 {발푸르기스의 밤}", color=WAL_COLOR,
-         sub="★★★ 확률 2배 이벤트 · ★★★ 은 이 테마 전용 형상 13종만 등장한다"),
+         sub="★★★ 확률 2배 이벤트 · ★★★ 은 이 테마 전용 형상 14종만 등장한다"),
 ]
 BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
 
@@ -1350,6 +1379,12 @@ WAL_EFFECTS = [
     dict(id="wp_wedge", cat="debuff", name="쐐기-N / 쐐기-C", color=WP_WEDGE, scope="쐐기사무소 해결사/N · C",
          desc="25 이상의 피해를 입히거나 회피에 성공하면 부여 (턴당 1회) / 최대값 8 / 수치만큼 대상이 매턴 격파피해 / "
               "반대쪽 해결사의 특수 스킬 사용 시 제거"),
+    dict(id="wp_vic", cat="gauge", name="승기", color=WP_WD_NAVY, scope="쐐기사무소 대표/D",
+         desc="SP 를 소비한 만큼 획득 · 최대 30 / 25 이상이면 행동 종료 후 스킬 3-2 자동 사용 / 특정 스킬 사용 시 소모"),
+    dict(id="wp_link", cat="gauge", name="새벽의 연계", color=WP_WD_GRAY, scope="쐐기사무소 대표/D",
+         desc="연 발동 시 획득 · 최대 5 / 4: 스킬 3 → 3-3 · 5: 스킬 3 → 3-4 / 사용 후 전부 소모"),
+    dict(id="wp_office", cat="buff", name="쐐기사무소", color=WP_WD_NAVY, scope="쐐기사무소 형상",
+         desc="공격력이 수치만큼 증가 / 턴 종료 시 1 감소 · 0이 되면 소멸 / 쐐기사무소 형상 3인 이상이면 전투당 1회 3 부여"),
     dict(id="wp_intel", cat="buff", name="전장파악", color=WP_WEDGE_N, scope="쐐기사무소 해결사/N · C",
          desc="전투 시작 시 1 · 매턴 1 증가 / 최대값 5 / 1 속도 최소값 +1 · 2 속도 최소값 +2 · 3 공격력 +3 · 4 격파피해 +5 · "
               "5 받는 피해 -10 (1 미만으로 감소하지 않음)"),

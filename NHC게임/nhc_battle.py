@@ -2488,6 +2488,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self.orch_enter_finale(target)
             elif target.immortal_turns > 0:
                 target.hp = max(1, projected)
+            elif self.wp_wedge_d_survive(target, projected):
+                target.hp = 1
             elif self.aug_undying and not self.undying_used and projected <= 0:
                 target.hp = 1
                 target.immortal_turns = 2
