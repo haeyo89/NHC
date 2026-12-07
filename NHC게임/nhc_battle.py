@@ -840,7 +840,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                     u.speed_fix = False
                     self.log("%s의 속도가 1로 고정됐다." % u.name, CURSE)
             else:
-                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u) + self.wp_speed_bonus(u)), 6 + self.wp_speed_cap(u))
+                u.speed = random.randint(min(6, self.aug_speed_min + self.or_speed_bonus(u) + self.wp_speed_bonus(u)), 6)
                 if u.ma_melody:                          # 선율 — 속도 +1 (최대 6)
                     u.speed = min(6, u.speed + 1)
 
@@ -4646,6 +4646,10 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             badges.append(("화상 %d" % u.burn, BS_FIRE, "#2A1C00"))
         if not dead:
             badges.extend(self.wp_badges(u))
+        if u.wp_d.get("wedgeN", 0) > 0:
+            badges.append(("쐐기-N %d" % u.wp_d["wedgeN"], WP_WEDGE_N, "#2A1C00"))
+        if u.wp_d.get("wedgeC", 0) > 0:
+            badges.append(("쐐기-C %d" % u.wp_d["wedgeC"], WP_WEDGE_C, "#2A1C00"))
         if u.status == "counter":
             badges.append(("반격", DMG, "#FFFFFF"))
         if u.ma_melody and not dead:
@@ -5016,6 +5020,12 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 oc = accent if ok else BRD
                 tc = TXT if ok else MUT
                 hovered = self.hover == ("btn", i)
+                if label == "회피" and ok and self.wp_wedge_evade_ready(u):     # 쐐기 조건 충족 — 회피가 빛난다
+                    gc = WP_WEDGE if self.active_blink_on else WP_WEDGE_N
+                    self.canvas.create_rectangle(bx - 4, by - 4, bx + bw + 4, by + bh + 4, outline=gc, width=3,
+                                                 tags="ui")
+                    oc = gc
+                    sub = "꿰뚫기로 변경!  " + sub
                 self.canvas.create_rectangle(bx, by, bx + bw, by + bh,
                                              fill="#262D36" if hovered else PANEL,
                                              outline=oc, tags="ui")

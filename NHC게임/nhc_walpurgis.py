@@ -138,11 +138,11 @@ class WalpurgisMixin(WalpurgisFxMixin):
             cut = 10
         return max(1, dmg - cut) if cut else dmg
 
-    def wp_speed_cap(self, u):
-        """전장파악 1: 속도 최대값 +1 · 2 이상: +2."""
-        if self.wp_id(u) in WEDGE_IDS:
-            return min(2, u.wp["intel"])
-        return 0
+    def wp_wedge_evade_ready(self, u):
+        if self.wp_id(u) not in WEDGE_IDS or u.wp["evade_round"] == self.round:
+            return False
+        other = "wedgeC" if u.aspect_id == "wp_wedge_n" else "wedgeN"
+        return any(e.alive and e.wp_d.get(other, 0) >= 4 for e in self.enemies())
 
     def wp_wedge_partner(self, u):
         return next((a for a in self.allies() if a is not u and a.aspect_id in WEDGE_IDS), None)
@@ -182,6 +182,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
                     target=tg.id)
 
     def wp_speed_bonus(self, u):
+        if self.wp_id(u) in WEDGE_IDS:            # 전장파악 1: 속도 최소값 +1 · 2 이상: +2 (최대 6)
+            return min(2, u.wp["intel"])
         return 1 if self.is_wp(u, "wp_hornet") and u.wp["ph"] >= 3 else 0
 
     # ---------------- 라운드 시작 ----------------
