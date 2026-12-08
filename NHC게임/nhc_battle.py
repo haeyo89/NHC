@@ -4561,6 +4561,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
 
         if self.is_orch(u) and u.orch_ring > 0 and not dead:
             self.draw_orch_ring(x, y, w, h, u.orch_ring)
+        if not dead and self.wp_id(u) == "wp_sword":
+            self.wp_draw_floaters(u, x, y, w, h)
         nm_color = MUT if dead else TXT
         name_f = self.font(19, bold=True)
 
