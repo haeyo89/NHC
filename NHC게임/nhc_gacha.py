@@ -551,7 +551,7 @@ class GachaMixin:
             self.render_pity_choice()
 
     def fx_gacha_rare(self, index, aspect):
-        accent = {"web": WEB_COLOR, "wal": WAL_COLOR}.get(aspect.get("theme"), STAR_COLOR[3])
+        accent = {"web": WEB_COLOR, "wal": WAL_COLOR, "sis": SIS_COLOR}.get(aspect.get("theme"), STAR_COLOR[3])
         cx, cy = WIN_W / 2, 332
         veil = self.canvas.create_rectangle(112, 202, WIN_W - 112, 456,
                                             fill="#160E20", outline=accent, width=2,

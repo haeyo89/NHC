@@ -851,6 +851,10 @@ if "GACHA_POOL" in globals() and GACHA_POOL is not ASPECTS:
 # =============================================================================
 WEB_COLOR = UB_RED
 SPIDER_ASPECTS = [UNDERBOSS_ASPECT, MAESTRO_ASPECT, BIGSIS_ASPECT, ORACLE_ASPECT]
+SIS_COLOR = "#2EC4B6"        # 시지프 백화점 — 청록 톤
+REN_BLK = "#1A1408"         # 르누아르 — 검정/노랑/황금
+REN_Y = "#FFD23F"
+REN_G = "#D4AF37"
 WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 
 # =============================================================================
@@ -861,7 +865,8 @@ WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 # =============================================================================
 WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet",
               "wp_dawn_n", "wp_dawn_d", "wp_dawn_h",
-              "wp_wedge_n", "wp_wedge_c", "wp_wedge_d"]
+              "wp_wedge_n", "wp_wedge_c", "wp_wedge_d",
+              "wp_ren_n", "wp_ren_h", "wp_ren_c"]
 WP_REGRET_C = "#9AA7B8"
 WP_FIRE = "#FF6A3D"
 WP_RED = "#E5484D"
@@ -1178,17 +1183,72 @@ WP_WEDGE_D_ASPECT = dict(id="wp_wedge_d", char="D", title="쐐기사무소 대�
     "연: 드잡이질은 돌아가서 하도록 — 스킬 3-2 에 쐐기사무소 N·C 가 전투 가능하면 피해 +10 · 추가 격파피해 5 · 연계 +1",
     "연: 침입로 확보, 전원 격돌! — 새벽사무소(해결사/N 제외) 형상 보유 + 쐐기사무소 3인 이상이면 3-3 피해 +25 · 화상 1 / 3-4 피해 +35 · 고정 격파피해 +10 · 화상 2",
 ])
+# =============================================================================
+# ★★★ 시지프 백화점 전용 형상 — {르누아르} (검정/노랑/황금)
+# =============================================================================
+_SIS_TAG = "특별해석 시지프 백화점 전용 형상 ({르누아르}) — 해당 배너에서만 획득"
+_REN_COMMON = [
+    "기본효과: 르누아르 효과 [보존] — 전투 시작 시 0 · SP 를 소모한 만큼 획득 (충전으로 취급 · 중첩 제한 없음)",
+    "   보존 10마다 공격력 +1 · 20마다 받는 피해 -1 (1 미만으로 감소하지 않음)",
+]
+WP_REN_N_SKILLS = [
+    _wp_sk("불결하군", 2, "wp_rn_1", 20, "지정한 대상에게 20 피해"),
+    _wp_sk("와서 시착해봐라", 4, "wp_rn_2", 35, "지정한 대상에게 35 피해 · 이후 고정 격파피해 5"),
+    _wp_sk("트리플 스탬피드 스티칭", 6, "wp_rn_3", 15, "같은 대상에게 3회 적중 (추가 적중 불가) / 15 · 15 · 20 피해"),
+]
+WP_REN_N_S3B = _wp_sk("원킥-쿠튀르 뮐티플", 6, "wp_rn_3b", 15,
+                      "같은 대상에게 4회 적중 (추가 적중 불가) / 15 · 15 · 20 · 30 피해 · 4타: 고정 격파피해 10 / "
+                      "수비 행동 중 방어로 발동되면 SP 를 획득/소모하지 않고 방어로 취급되지 않음")
+WP_REN_H_SKILLS = [
+    _wp_sk("귀를 기울여주세요", 1, "wp_rh_1", 20, "지정한 대상에게 20 피해"),
+    _wp_sk("반복 재생 반복", 3, "wp_rh_2", 30, "지정한 대상에게 30 피해 / 경청의 시간 보유 시 피해 +15"),
+    _wp_sk("끔찍한 반복 재생", 6, "wp_rh_3", 55, "지정한 대상에게 55 피해 / 경청의 시간 보유 시 피해 +15"),
+]
+WP_REN_C_SKILLS = [
+    _wp_sk("가죽 뜯기", 3, "wp_rc_1", 20, "지정한 대상에게 20 피해"),
+    _wp_sk("스플리팅", 4, "wp_rc_2", 35, "죄수-탄환 1 소모 · 지정한 대상에게 35 피해"),
+    _wp_sk("원죄적 뇌유 텀플링", 6, "wp_rc_3", 20,
+           "3회 적중 (추가 적중 불가) / 20 · 20 피해 · 3타: 죄수-탄환 2 소모 · 무작위 대상에게 30 피해 / "
+           "사용 전 죄수-탄환이 6 이상이면 모든 적을 공격"),
+]
+WP_REN_C_S32 = _wp_sk("퍼니싱 버니싱 피니싱", 0, "wp_rc_32", 55,
+                      "SP 소비/획득 없음 / 마지막으로 공격한 대상에게 55 피해 · 추가 격파피해 15 / 이후 규칙위반에 의하는 벌칙 전부 제거")
+WP_REN_N_ASPECT = dict(id="wp_ren_n", char="N", title="르누아르 신발관/N", star=3, desc=_SIS_TAG,
+                       skills=WP_REN_N_SKILLS, theme="sis", aux=[WP_REN_N_S3B], tip=_REN_COMMON + [
+    "패시브: 르누아르 개버딘 원단 — 전투 시작 시 르누아르 원단 코트 25",
+    "   원단 코트: 매턴 수치/2 만큼 보호막 (최대 50) · 수치 25당 공격력 +1 (최대 4)",
+    "   코트가 100이면 방어 행동이 [원킥-쿠튀르 뮐티플]로 바뀜 (턴당 1회) · 다음 턴 [아르뮈르 에비이예]로 변경",
+    "   아르뮈르 에비이예: 속도 최소값 +1 · 스킬 3 → 원킥-쿠튀르 뮐티플",
+])
+WP_REN_H_ASPECT = dict(id="wp_ren_h", char="H", title="르누아르 방송실/H", star=3, desc=_SIS_TAG,
+                       skills=WP_REN_H_SKILLS, theme="sis", tip=_REN_COMMON + [
+    "패시브: 르누아르 우스티드 원단",
+    "   수비 행동 중 방어하면 [경고방송] 1 (최대 1)",
+    "   경고방송: 이번 턴 수비 행동을 쓰지 않은 아군이 피해를 받으면 1 소모해 피해의 50%를 대신 받음 · 받는 분담피해 50% 감소",
+    "   보존 5당 분담피해 감소가 5%씩 추가 (최대 75%) · 경고방송 발동 시 다음 턴 낭독 준비 1 (턴당 1회)",
+    "   낭독 준비가 2 이상이면 전부 제거하고 다음 턴 [경청의 시간] 3 (매턴 1 감소 · 최대 3)",
+])
+WP_REN_C_ASPECT = dict(id="wp_ren_c", char="C", title="르누아르 건조장/C", star=3, desc=_SIS_TAG,
+                       skills=WP_REN_C_SKILLS, theme="sis", aux=[WP_REN_C_S32], tip=_REN_COMMON + [
+    "기본효과: 죄수 — 전투 시작 시 죄수-탄환 6 · 턴 종료 시 1 이하이면 최대치까지 보충, 부족한 만큼 체력 2씩 감소 (전투불능 안 됨)",
+    "패시브: 태너리 규칙 — 규칙위반 3인 적이 없으면 무작위 적에게 규칙 부여",
+    "   규칙: 르누아르 형상 지정 금지 · 공격 금지 · 수비 금지 / 어기면 규칙위반 +1 · 나는 벌칙 +1",
+    "   턴 시작 시 규칙위반 3인 적이 있어도 벌칙 +1 · 벌칙이 3이면 마지막 공격 대상에게 [퍼니싱 버니싱 피니싱] 후 벌칙 제거",
+])
+SIS_ASPECTS = [WP_REN_N_ASPECT, WP_REN_H_ASPECT, WP_REN_C_ASPECT]
 WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
                WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT,
                WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT,
                WP_WEDGE_N_ASPECT, WP_WEDGE_C_ASPECT, WP_WEDGE_D_ASPECT]
-ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS
+ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS + SIS_ASPECTS
 GACHA_BANNERS = [
     dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
     dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
          sub="★★★ 은 거미집 형상 4종만 등장한다"),
     dict(id="wal", name="특별해석 {발푸르기스의 밤}", color=WAL_COLOR,
          sub="★★★ 확률 2배 이벤트 · ★★★ 은 이 테마 전용 형상 14종만 등장한다"),
+    dict(id="sis", name="특별해석 시지프 백화점", color=SIS_COLOR,
+         sub="★★★ 은 {르누아르} 형상 3종만 등장한다"),
 ]
 BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
 
@@ -1196,6 +1256,7 @@ BANNER_IDS = [b["id"] for b in GACHA_BANNERS]
 THEMES = {
     "web": dict(label="거미집", color=WEB_COLOR, aspects=SPIDER_ASPECTS),
     "wal": dict(label="발푸르기스의 밤", color=WAL_COLOR, aspects=WAL_ASPECTS),
+    "sis": dict(label="시지프 백화점", color=SIS_COLOR, aspects=SIS_ASPECTS),
 }
 
 
@@ -1206,6 +1267,8 @@ def banner_aspects(banner):
     base = [a for a in ASPECTS if a["star"] <= 2]
     if banner == "wal":
         return base + WAL_ASPECTS
+    if banner == "sis":
+        return base + SIS_ASPECTS
     return base + (SPIDER_ASPECTS if banner == "web" else [])
 
 
@@ -1395,4 +1458,30 @@ WAL_EFFECTS = [
          desc="전투 시작 시 0 / 스킬 SP 소비량만큼 획득 / 최대값 30 / 20 이상이면 스킬 강화 · 30이면 스킬 3-2 / 새벽녘 사용 후 전부 소비"),
 ]
 THEMES["wal"].update(effects=WAL_EFFECTS, cats=WAL_EFFECT_CATS)
+SIS_EFFECT_CATS = [
+    ("buff", "버프 · 상태 (시지프 전용)", HEAL),
+    ("debuff", "디버프 · 규칙 (시지프 전용)", CURSE),
+    ("gauge", "형상 고유 수치 (시지프 전용)", SHLD),
+]
+SIS_EFFECTS = [
+    dict(id="ren_keep", cat="gauge", name="보존", color=REN_G, scope="르누아르 형상 공통",
+         desc="전투 시작 시 0 / SP 를 소모한 만큼 획득 (충전으로 취급 · 중첩 제한 없음) / 10마다 공격력 +1 · 20마다 받는 피해 -1 (1 미만 불가)"),
+    dict(id="ren_coat", cat="buff", name="르누아르 원단 코트", color=REN_Y, scope="르누아르 신발관/N",
+         desc="전투 시작 시 25 / 매턴 수치/2 만큼 보호막 (최대 50) / 25당 공격력 +1 (최대 4) / 100이면 방어 → 원킥-쿠튀르 뮐티플 · 다음 턴 아르뮈르 에비이예"),
+    dict(id="ren_eve", cat="buff", name="아르뮈르 에비이예", color=REN_G, scope="르누아르 신발관/N",
+         desc="속도 최소값 +1 · 스킬 3 → 원킥-쿠튀르 뮐티플"),
+    dict(id="ren_warn", cat="buff", name="경고방송", color=REN_Y, scope="르누아르 방송실/H",
+         desc="방어 사용 시 1 (최대 1) / 수비 행동을 쓰지 않은 아군이 피해를 받을 때 소모해 피해의 50%를 대신 받음 (분담피해 50% 감소 · 보존 5당 5% 추가, 최대 75%)"),
+    dict(id="ren_read", cat="gauge", name="낭독 준비", color=REN_G, scope="르누아르 방송실/H",
+         desc="경고방송 발동 시 다음 턴 1 (턴당 1회) / 최대 2 / 2 이상이면 전부 제거하고 다음 턴 경청의 시간 3"),
+    dict(id="ren_listen", cat="buff", name="경청의 시간", color=REN_Y, scope="르누아르 방송실/H",
+         desc="스킬 2·3 피해 +15 / 턴 종료 시 1 감소 · 최대 3"),
+    dict(id="ren_bullet", cat="gauge", name="죄수-탄환", color=REN_Y, scope="르누아르 건조장/C",
+         desc="전투 시작 시 6 / 턴 종료 시 1 이하이면 최대치까지 보충 · 부족한 만큼 체력 2씩 감소 (전투불능 안 됨)"),
+    dict(id="ren_rule", cat="debuff", name="규칙 (지정 금지 · 공격 금지 · 수비 금지)", color=REN_G, scope="르누아르 건조장/C",
+         desc="규칙위반 3인 적이 없으면 무작위 적에게 무작위 규칙 부여 / 어기면 규칙위반 +1 (3이면 위반 완료) · 건조장/C 는 벌칙 +1"),
+    dict(id="ren_pen", cat="gauge", name="규칙위반에 의하는 벌칙", color=REN_Y, scope="르누아르 건조장/C",
+         desc="규칙을 어겼을 때 · 턴 시작 시 규칙위반 3인 적이 있을 때 +1 / 3이면 마지막 공격 대상에게 퍼니싱 버니싱 피니싱 후 전부 제거"),
+]
+THEMES["sis"].update(effects=SIS_EFFECTS, cats=SIS_EFFECT_CATS)
 MENU_PAGES = ["menu"] + ["menu_" + _k for _k in THEMES]    # 서재 페이지 순서 (← →)

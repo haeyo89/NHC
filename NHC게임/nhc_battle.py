@@ -1108,6 +1108,12 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self.log("%s: [정오의 해체] 발동 지정 → %s" % (u.name, tg.name), WP_DAWN_Y)
                 self.next_ally_plan()
                 return
+        _rg = self.ren_guard_skill(self.acting)
+        if _rg:
+            self.acting.plan = _rg
+            self.log("%s: 방어 대신 [원킥-쿠튀르 뮐티플] 발동!" % self.acting.name, REN_Y)
+            self.next_ally_plan()
+            return
         self.apply_guard(self.acting)
         self.acting.plan = dict(type="guard")
         self.fx_stance(self.acting.id, HEAL)
@@ -1299,6 +1305,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
     def execute_one(self, u, done):
         plan = u.plan
         ptype = plan["type"]
+        if u.side == "enemy":
+            self.ren_rule_check(u, plan)
         if u.side == "ally" and ptype not in ("guard", "evade", "imperial_servant"):
             for _m in self.allies():                   # 아군의 수비 외 행동 — 조망 -1
                 if _m.alive and self.is_maestro(_m):
@@ -2451,6 +2459,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 elif dmg != before_r:
                     self.log("%s의 철벽 방어로 피해 %d → %d." % (target.name, before_r, dmg), SPC)
 
+            if target.side == "ally" and not transfer and dmg > 1:
+                dmg = self.ren_share(attacker, target, dmg)
             if target.side == "ally" and self.wp_id(target) and dmg > 0:
                 before_w = dmg
                 dmg = self.wp_reduce(target, dmg)

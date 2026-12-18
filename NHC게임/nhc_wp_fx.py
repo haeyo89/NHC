@@ -13,9 +13,10 @@ from nhc_wp_fx4 import WalpurgisFx4Mixin
 from nhc_wp_fx5 import WalpurgisFx5Mixin
 from nhc_wp_fx6 import WalpurgisFx6Mixin
 from nhc_wp_fx7 import WalpurgisFx7Mixin
+from nhc_wp_fx8 import WalpurgisFx8Mixin
 
 
-class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin, WalpurgisFx5Mixin, WalpurgisFx6Mixin, WalpurgisFx7Mixin):
+class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin, WalpurgisFx5Mixin, WalpurgisFx6Mixin, WalpurgisFx7Mixin, WalpurgisFx8Mixin):
     def _wp_ring(self, cx, cy, r0, r1, color, dur=0.4, width=4, squash=0.7):
         ring = self.canvas.create_oval(cx, cy, cx, cy, outline=color, width=width, tags="fx")
 
@@ -102,6 +103,8 @@ class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin, 
                 return self.fx_wp_echo(u, k, i, total, tl)
             if k.startswith("wp_hornet"):
                 return self.fx_wp_hornet(u, k, i, total, tl)
+            if k.startswith(("wp_rn_", "wp_rh_", "wp_rc_")):
+                return self.fx_wp_ren(u, sk, h, i, total, tl)
             if k.startswith("wp_sword"):
                 return self.fx_wp_sword(u, sk, h, i, total, tl)
             if k.startswith("wp_wd_"):

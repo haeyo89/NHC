@@ -6,6 +6,7 @@ import random
 
 from nhc_data import *
 from nhc_wp_fx import WalpurgisFxMixin
+from nhc_ren import RenMixin, REN_IDS
 
 WP_BULLET_CAP = 7
 
@@ -14,7 +15,7 @@ WEDGE_IDS = ("wp_wedge_n", "wp_wedge_c")
 OFFICE_IDS = WEDGE_IDS + ("wp_wedge_d",)
 
 
-class WalpurgisMixin(WalpurgisFxMixin):
+class WalpurgisMixin(WalpurgisFxMixin, RenMixin):
     # ---------------- 판별 / 상태 ----------------
     def wp_id(self, u):
         if u is None or u.side != "ally":
@@ -47,6 +48,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
             w = dict(coffin=0, coffin_pre=0, trig_round=None, trig_n=0)
         elif aid == "wp_dawn_h":
             w = dict(fire=0, fire_pre=0, trig_round=None)
+        elif aid in REN_IDS:
+            w = self.ren_reset(aid)
         elif aid == "wp_wedge_d":
             w = dict(vic=0, link=0, last=None, auto_round=None, s3b_round=None, survive_used=False,
                      office=0, office_done=False, fx_ren=False, fx_pair=False)
@@ -99,6 +102,9 @@ class WalpurgisMixin(WalpurgisFxMixin):
                 s3["name"] = "다시 타오르는 일격"
             sk[2] = s3
             return sk
+        if aid == "wp_ren_n" and w["eve"] >= 1:
+            sk[2] = WP_REN_N_S3B
+            return sk
         if aid == "wp_wedge_d" and w["link"] >= 4 and w["s3b_round"] != self.round:
             sk[2] = WP_WEDGE_D_S34 if w["link"] >= 5 else WP_WEDGE_D_S33
             return sk
@@ -120,6 +126,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
     def wp_atk_bonus(self, u):
         aid, w = self.wp_id(u), u.wp
         bonus = w.get("office", 0) if aid in OFFICE_IDS else 0
+        if aid in REN_IDS:
+            bonus += self.ren_atk(u)
         if aid == "wp_redeye":
             bonus += w["red"] // 2
         elif aid == "wp_sword" and w["forge"] > 0:
@@ -143,6 +151,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
             cut = 10
         elif aid in WEDGE_IDS and w["intel"] >= 5:
             cut = 10
+        if aid in REN_IDS:
+            cut += self.ren_cut(target)
         return max(1, dmg - cut) if cut else dmg
 
     def wp_wedge_evade_ready(self, u):
@@ -281,12 +291,15 @@ class WalpurgisMixin(WalpurgisFxMixin):
                     target=tg.id)
 
     def wp_speed_bonus(self, u):
+        if self.wp_id(u) == "wp_ren_n" and u.wp["eve"] >= 1:
+            return 1
         if self.wp_id(u) in WEDGE_IDS:            # 전장파악 1: 속도 최소값 +1 · 2 이상: +2 (최대 6)
             return min(2, u.wp["intel"])
         return 1 if self.is_wp(u, "wp_hornet") and u.wp["ph"] >= 3 else 0
 
     # ---------------- 라운드 시작 ----------------
     def wp_round_start(self):
+        self.ren_round_start()
         for u in self.allies():
             aid = self.wp_id(u)
             if not aid or not u.alive:
@@ -353,6 +366,9 @@ class WalpurgisMixin(WalpurgisFxMixin):
     # ---------------- 수비 행동 ----------------
     def wp_on_guard(self, u):
         aid, w = self.wp_id(u), u.wp
+        if aid == "wp_ren_h":
+            w["warn"] = 1
+            self.fx_number(u.id, "경고방송 1", REN_Y, 14, dy=-12)
         if aid == "wp_bullet":
             w["bullets"] = min(WP_BULLET_CAP, w["bullets"] + 1)
         elif aid == "wp_sword":
@@ -554,6 +570,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
             hits = self.wp_plan_wedge_d(u, k, H)
         elif k.startswith(("wp_wn_", "wp_wc_")):
             hits = self.wp_plan_wedge(u, k, H)
+        elif k.startswith(("wp_rn_", "wp_rh_", "wp_rc_")):
+            hits = self.wp_plan_ren(u, k, H)
         return hits
 
     def wp_plan_wedge(self, u, k, H):
@@ -691,9 +709,13 @@ class WalpurgisMixin(WalpurgisFxMixin):
         col = {"wp_regret": WP_REGRET_C, "wp_bullet": WP_NAVY_L, "wp_redeye": WP_RED, "wp_mourn": WP_WING,
                "wp_love": WP_LOVE, "wp_sword": WP_TEAR, "wp_echo": WP_PETAL, "wp_hornet": WP_SPORE,
                "wp_dawn_n": WP_DAWN, "wp_dawn_d": WP_DAWN_Y, "wp_dawn_h": WP_DAWN,
-               "wp_wedge_n": WP_WEDGE_N, "wp_wedge_c": WP_WEDGE, "wp_wedge_d": WP_WD_NAVY}[aid]
+               "wp_wedge_n": WP_WEDGE_N, "wp_wedge_c": WP_WEDGE, "wp_wedge_d": WP_WD_NAVY,
+               "wp_ren_n": REN_Y, "wp_ren_h": REN_Y, "wp_ren_c": REN_Y}[aid]
         if aid == "wp_dawn_d":
             w["coffin_pre"] = w["coffin"]
+        if aid in REN_IDS and cost > 0:
+            w["pres"] += cost
+            self.fx_number(u.id, "보존 +%d" % cost, REN_G, 14, dy=-12)
         if aid == "wp_wedge_d":
             if sk["kind"] in ("wp_wd_3c", "wp_wd_3d"):
                 w["s3b_round"] = self.round
@@ -829,7 +851,7 @@ class WalpurgisMixin(WalpurgisFxMixin):
 
     def wp_on_hit(self, u, t, dealt, h, nxt):
         aid, w = self.wp_id(u), u.wp
-        if aid == "wp_wedge_d":
+        if aid == "wp_wedge_d" or aid == "wp_ren_c":
             w["last"] = t.id
         spore_before = t.wp_d.get("spore", 0)
         if "post" in h:
@@ -883,6 +905,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
     def wp_after_action(self, u, sk, done):
         """행동 종료 후 자동 발동 — 잔향·외로움의 스킬 1-2 / 3-2 (턴당 1회)."""
         enemies = [e for e in self.enemies() if e.alive]
+        if self.is_wp(u, "wp_ren_c") and self.ren_after_action(u, sk, done):
+            return
         if (u.alive and enemies and self.is_wp(u, "wp_wedge_d") and sk["kind"] != "wp_wd_3b"
                 and u.wp["vic"] >= 25 and u.wp["auto_round"] != self.round):
             u.wp["auto_round"] = self.round
@@ -1013,6 +1037,8 @@ class WalpurgisMixin(WalpurgisFxMixin):
                 b.append(("새벽불 %d/%d" % (w["fire"], WP_COFFIN_MAX), WP_DAWN, D))
             if self.wp_dawn_active():
                 b.append(("새벽사무소 3", WP_DAWN, D))
+        elif aid in REN_IDS:
+            b += self.ren_badges(u)
         elif aid == "wp_wedge_d":
             b.append(("승기 %d/%d" % (w["vic"], WP_VIC_MAX), WP_WD_NAVY, F))
             b.append(("새벽의 연계 %d/%d" % (w["link"], WP_LINK_MAX), WP_WD_GRAY, D))
