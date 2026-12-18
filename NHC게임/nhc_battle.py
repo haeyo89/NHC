@@ -2399,9 +2399,9 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             return
 
         self.finalize(attacker, target, raw, fx, cb, fixed=fixed, no_break=no_break,
-                      hp_floor=hp_floor)
+                      hp_floor=hp_floor, transfer=transfer)
 
-    def finalize(self, attacker, target, dmg, fx, cb, fixed=False, no_break=False, hp_floor=None):
+    def finalize(self, attacker, target, dmg, fx, cb, fixed=False, no_break=False, hp_floor=None, transfer=False):
         if self._action_epoch != self.epoch:
             return
         if (dmg > 0 and self.is_imperial_n(target)
