@@ -713,6 +713,11 @@ class WalpurgisMixin(WalpurgisFxMixin, RenMixin):
                "wp_ren_n": REN_Y, "wp_ren_h": REN_Y, "wp_ren_c": REN_Y}[aid]
         if aid == "wp_dawn_d":
             w["coffin_pre"] = w["coffin"]
+        if aid == "wp_ren_n":
+            gain = {"1": 10, "2": 20, "3": 30, "3b": 30}.get(sk["kind"][6:], 0)
+            if gain and w["coat"] < 100:
+                w["coat"] = min(100, w["coat"] + gain)
+                self.fx_number(u.id, "원단 코트 +%d" % gain, REN_Y, 14, dy=-26)
         if aid in REN_IDS and cost > 0:
             w["pres"] += cost
             self.fx_number(u.id, "보존 +%d" % cost, REN_G, 14, dy=-12)

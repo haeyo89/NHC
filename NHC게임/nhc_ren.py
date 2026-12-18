@@ -38,7 +38,7 @@ class RenMixin:
                     w["coat"], w["eve"] = 0, 1
                     self.fx_number(u.id, "아르뮈르 에비이예", REN_Y, 15, dy=-14)
                     self.log("[르누아르 원단 코트] %s이(가) [아르뮈르 에비이예]로 변했다." % u.name, REN_Y)
-                sh = min(50, w["coat"] // 2)
+                sh = min(min(50, w["coat"] // 2), max(0, 50 - u.shield))
                 if sh > 0:
                     u.shield += sh
                     self.fx_number(u.id, "보호막 +%d" % sh, REN_Y, 14, dy=-12)
