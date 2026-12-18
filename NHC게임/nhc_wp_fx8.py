@@ -273,10 +273,18 @@ class WalpurgisFx8Mixin:
             self._rn_move("umbrella", ox, oy, ox + math.cos(a) * 80, oy + math.sin(a) * 80, 0.85, 0.5, 0, 0, 1.0, 1.0, False)
             self._rn_bullets(ox + math.cos(a) * 80, oy + math.sin(a) * 80, tl, 1.1)
             return 1400, 200
-        if k == "wp_rc_32":                                 # 퍼니싱 버니싱 피니싱 — 크게 펼쳐 쏜다
-            self._rn_move("umbrella", ox, oy, ox + math.cos(a) * 80, oy + math.sin(a) * 80, 0.0, 0.7, 0, 0, 1.3, 1.0, False)
-            self._rn_bullets(ox + math.cos(a) * 80, oy + math.sin(a) * 80, tl, 0.35, 5, 1.4)
-            return 800, 300
+        if k == "wp_rc_32":                                 # 퍼니싱 버니싱 피니싱 — 한 발로 3번 밟고, 두 발로 착지하며 밟는다
+            for n in range(3):
+                d = n * 0.36
+                self._rn_stomp(tx + (-18 if n % 2 else 18), ty, d, 0.3)
+                self._rn_hit(tid, d + 0.2, 0.7 + 0.15 * n)
+                self._rn_wave(tx, ty + 50, 0.5 + 0.2 * n, d + 0.2)
+            d = 1.2
+            self._rn_stomp(tx - 30, ty, d, 0.42, 190)
+            self._rn_stomp(tx + 30, ty, d, 0.42, 190)
+            self._rn_wave(tx, ty + 50, 1.8, d + 0.3)
+            self._rn_hit(tid, d + 0.3, 1.8)
+            return int((d + 0.3) * 1000), 300
         if i < 2:                                           # 우산을 펼치고 손이 튀어나와 친다
             self._rn_move("umbrella", ox, oy - 40, ox, oy - 40, 0.0, 0.5, 0, 0, 1.0, 1.0)
             ms = self._rn_fist(tx, ty, 0.2)
@@ -302,3 +310,13 @@ class WalpurgisFx8Mixin:
             self.add_fx([f], 0.45, up)
         self.root.after(int(delay * 1000), go)
         return delay + 0.22
+
+    def _rn_stomp(self, x, y, delay, dur, h=140):
+        """위에서 신발이 내려와 밟는다."""
+        def pose(p):
+            q = min(1.0, p / 0.7)
+            q = q * q
+            if p > 0.7:
+                return x, y - 4, 0.15, 1.0, 0
+            return x, y - h * (1 - q) - 4, 0.15 - 0.4 * (1 - q), 1.0, 0
+        self._rn_tool("shoe", pose, dur + 0.25, delay)
