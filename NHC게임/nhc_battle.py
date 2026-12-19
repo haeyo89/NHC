@@ -4405,7 +4405,15 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
     # 렌더링
     # ================================================================
     def tick(self):
-        dt = 0.016
+        now = time.perf_counter()
+        last = self.__dict__.get("_tick_last", now)
+        self._tick_last = now
+        self._tick_acc = self.__dict__.get("_tick_acc", 0.0) + min(0.1, now - last)
+        if self._tick_acc < 0.028:                 # 약 30fps 로 갱신 — 그리는 양을 절반으로
+            self.root.after(8, self.tick)
+            return
+        dt = self._tick_acc
+        self._tick_acc = 0.0
         self.active_blink_timer += dt
         if self.active_blink_timer >= 0.6:
             self.active_blink_timer -= 0.6
@@ -4457,7 +4465,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self._lobby_acc = 0.0
                 self.render()
 
-        self.root.after(16, self.tick)
+        self.root.after(8, self.tick)
 
     def font(self, size, mono=False, bold=False):
         """size는 픽셀 높이. 음수 size로 만들면 DPI 배율과 무관하게 크기가 고정된다."""
@@ -4511,6 +4519,10 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.buttons = []
         if self.hxs and not self.lobby:
             self.hx_draw_bg()
+            self.canvas.tag_lower("hxbg")
+        elif self.__dict__.get("_hx_bg_drawn"):
+            self.canvas.delete("hxbg")
+            self._hx_bg_drawn = False
         if self.lobby:
             self.render_lobby()
             self.render_gacha()

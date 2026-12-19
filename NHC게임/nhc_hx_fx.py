@@ -26,19 +26,22 @@ class HiddenFxMixin:
     # ---------------- 배경 ----------------
     def hx_draw_bg(self):
         cv = self.canvas
+        if self.__dict__.get("_hx_bg_drawn"):
+            return
+        self._hx_bg_drawn = True
         n = 18
         top, bot = "#2C8FC0", "#02050A"
         bh = WIN_H / n
         for i in range(n):
             c = lerp_color(top, bot, _smooth(i / (n - 1) * 1.15))
-            cv.create_rectangle(0, i * bh, WIN_W, (i + 1) * bh + 1, fill=c, outline="", tags="ui")
+            cv.create_rectangle(0, i * bh, WIN_W, (i + 1) * bh + 1, fill=c, outline="", tags="hxbg")
         cx = WIN_W / 2
         for k, (dx, w) in enumerate(((-330, 70), (-150, 40), (0, 90), (160, 45), (340, 75))):
             cv.create_polygon(cx + dx * 0.15, 0, cx + dx * 0.15 + w, 0, cx + dx * 1.5 + w * 2.6, WIN_H,
                               cx + dx * 1.5 - w * 0.6, WIN_H, fill="#9BE3FF", outline="",
-                              stipple="gray12", tags="ui")
-        cv.create_oval(cx - 360, -170, cx + 360, 150, fill="#BDEEFF", outline="", stipple="gray25", tags="ui")
-        cv.create_oval(cx - 190, -110, cx + 190, 80, fill="#E6FAFF", outline="", stipple="gray50", tags="ui")
+                              stipple="gray12", tags="hxbg")
+        cv.create_oval(cx - 360, -170, cx + 360, 150, fill="#BDEEFF", outline="", stipple="gray25", tags="hxbg")
+        cv.create_oval(cx - 190, -110, cx + 190, 80, fill="#E6FAFF", outline="", stipple="gray50", tags="hxbg")
         rnd = random.Random(11)
         tw = bool(self.active_blink_on)
         for i in range(46):
@@ -47,7 +50,7 @@ class HiddenFxMixin:
             col = HX_SKY if y < WIN_H * 0.5 else HX_TEAL
             cv.create_polygon(x, y - s * 2, x + s * 0.6, y - s * 0.6, x + s * 2, y, x + s * 0.6, y + s * 0.6,
                               x, y + s * 2, x - s * 0.6, y + s * 0.6, x - s * 2, y, x - s * 0.6, y - s * 0.6,
-                              fill=col, outline="", tags="ui")
+                              fill=col, outline="", tags="hxbg")
 
     # ---------------- 도형 도우미 ----------------
     def _hx_ring(self, x, y, r0, r1, color, dur=0.35, width=3, delay=0.0):
