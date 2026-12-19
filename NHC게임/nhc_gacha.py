@@ -35,12 +35,28 @@ class GachaMixin:
         self.render()
 
     def equip_aspect(self, aspect_id):
-        aspect = next((item for item in ASPECTS if item["id"] == aspect_id), None)
+        aspect = next((item for item in ALL_ASPECTS if item["id"] == aspect_id), None)
         if not aspect or aspect_id not in self.owned_aspects:
             return
         unit = self.roster.get(aspect["char"])
         if not unit or unit.side != "ally":
             return
+        pair = {"wp_wedge_n": ("C", "wp_wedge_c"), "wp_wedge_c": ("N", "wp_wedge_n")}
+        if not getattr(self, "_pairing", False):
+            self._pairing = True
+            try:
+                if unit.aspect_id in pair and unit.aspect_id != aspect_id:      # 한쪽을 풀면 반대쪽도 해제
+                    ch, _id = pair[unit.aspect_id]
+                    other = self.roster.get(ch)
+                    if other and other.aspect_id == _id:
+                        self.equip_aspect(ch.lower() + "_base")
+                if aspect_id in pair:                                         # 한쪽을 끼면 반대쪽도 자동 장착
+                    ch, _id = pair[aspect_id]
+                    other = self.roster.get(ch)
+                    if _id in self.owned_aspects and other and other.aspect_id != _id:
+                        self.equip_aspect(_id)
+            finally:
+                self._pairing = False
         if unit.aspect_id != aspect_id:
             unit.fate_hp_spent = 0
             unit.fate_ready = False
@@ -58,11 +74,24 @@ class GachaMixin:
             unit.imperial_safety_round = None
             unit.imperial_safety_used = False
             unit.imperial_guardian_target = None
+            if self.is_bigsis(unit):
+                self.bs_clear(unit)
+            unit.wp = {}
         unit.aspect_id = aspect_id
         self.__dict__.setdefault("equipped", {})[aspect["char"]] = aspect_id
         unit.skills = aspect["skills"]
         unit.max_sp = 10 if aspect_id == "n_imperial" else MAX_SP
         unit.sp = min(unit.sp, unit.max_sp)
+        if aspect_id == "c_underboss":
+            self.ub_reset(unit)
+        elif aspect_id == "h_maestro":
+            self.ma_reset(unit)
+        elif aspect_id == "n_bigsis":
+            self.bs_reset(unit)
+        elif aspect_id == "h_oracle":
+            self.or_reset(unit)
+        elif aspect_id in WP_ID_LIST:
+            self.wp_reset(unit)
         self.gacha_notice = "%s 장착 완료." % aspect["title"]
         self.log("%s에게 [%s] 형상을 장착했다." % (unit.name, aspect["title"]), STAR_COLOR[aspect["star"]])
         self.render()
@@ -71,24 +100,25 @@ class GachaMixin:
         if self.aspect_shards < cost:
             return
         self.aspect_shards -= cost
-        total = sum(a["w"] for a in GACHA_POOL)
+        pool = banner_pool(self.gacha_banner)
+        total = sum(w for _, w in pool)
         results = []
         for _ in range(count):
             r = random.random() * total
-            pick = GACHA_POOL[-1]
-            for a in GACHA_POOL:
-                if r < a["w"]:
+            pick = pool[-1][0]
+            for a, w in pool:
+                if r < w:
                     pick = a
                     break
-                r -= a["w"]
+                r -= w
             results.append((pick, pick["id"] not in self.owned_aspects))
             self.owned_aspects.add(pick["id"])
         self.aspect_pity += count
         self.gacha_results = results
         self.gacha_notice = ""
         self.gacha_reveal = {"revealed": 0, "index": 0, "frame": 0}
-        self.log("형상해석 %d회 (조각 -%d) — ★★ %d개" %
-                 (count, cost, sum(1 for a, _ in results if a["star"] >= 2)), SPC)
+        self.log("%s %d회 (조각 -%d) — ★★ %d개" %
+                 (self.banner_info()["name"], count, cost, sum(1 for a, _ in results if a["star"] >= 2)), SPC)
         beep([(880, 50), (1046, 60), (1318, 90)], self.sound)
         self.render()
         self.schedule(28, self.gacha_reveal_step)
@@ -138,13 +168,37 @@ class GachaMixin:
             self.gacha_notice = "보유하지 않은 %s 형상이 없어 선택할 수 없다." % ("★★" if tier == 2 else "★★★")
         else:
             self.pity_choice_open = True
+            self.pity_page = 0
             self.pity_choice_tier = tier
             self.gacha_notice = ""
         self.render()
 
     def unowned_tier_aspects(self, tier):
-        return [aspect for aspect in ASPECTS
+        return [aspect for aspect in banner_aspects(self.gacha_banner)
                 if aspect["star"] == tier and aspect["id"] not in self.owned_aspects]
+
+    def banner_info(self):
+        return next(b for b in GACHA_BANNERS if b["id"] == self.gacha_banner)
+
+    def set_gacha_banner(self, banner):
+        if banner == self.gacha_banner or self.gacha_reveal or self.pity_choice_open:
+            return
+        self.gacha_banner = banner
+        self.gacha_notice = ""
+        self.gacha_results = []
+        self.render()
+
+    def draw_theme_arrows(self, x_left, x_right, y, h, can_left, can_right, color, cb_left, cb_right,
+                          idx_left, idx_right):
+        """패널 양옆의 ◀ ▶ 넘김 버튼."""
+        for x, label, ok, cb, idx in ((x_left, "◀", can_left, cb_left, idx_left),
+                                      (x_right, "▶", can_right, cb_right, idx_right)):
+            hov = ok and self.hover == ("gch", idx)
+            self.canvas.create_rectangle(x, y, x + 40, y + h, fill=PANEL2 if hov else PANEL,
+                                         outline=color if ok else BRD, width=2 if hov else 1, tags="ui")
+            self.txt(x + 20, y + h / 2, label, 20, color if ok else BRD, bold=True, anchor="center")
+            self.buttons.append(dict(x=x, y=y, w=40, h=h, key=("gch", idx),
+                                     cb=(cb if ok else (lambda: None))))
 
     def unowned_tier2_aspects(self):
         return self.unowned_tier_aspects(2)
@@ -205,7 +259,19 @@ class GachaMixin:
         gap = 12
         option_w = (bw - 48 - gap * 2) / 3
         option_y = by + 95
-        for index, aspect in enumerate(options):
+        per = 6
+        pages = max(1, (len(options) + per - 1) // per)
+        self.pity_page = max(0, min(getattr(self, "pity_page", 0), pages - 1))
+        base = self.pity_page * per
+        if pages > 1:
+            ay = by + bh - 52
+            self.txt(WIN_W / 2, ay + 17, "%d / %d  (← → 또는 휠)" % (self.pity_page + 1, pages), 12, MUT,
+                     mono=True, anchor="center")
+            self.gbtn(WIN_W / 2 - 230, ay, 50, 34, "◀", None, lambda: self.pity_flip(-1), star_color,
+                      self.pity_page > 0, 17)
+            self.gbtn(WIN_W / 2 + 180, ay, 50, 34, "▶", None, lambda: self.pity_flip(1), star_color,
+                      self.pity_page < pages - 1, 18)
+        for index, aspect in enumerate(options[base:base + per]):
             option_x = bx + 24 + (index % 3) * (option_w + gap)
             option_row_y = option_y + (index // 3) * 112
             self.gbtn(option_x, option_row_y, option_w, 100,
@@ -215,8 +281,14 @@ class GachaMixin:
         if not options:
             self.txt(WIN_W / 2, option_y + 52, "선택 가능한 " + star_text + " 형상이 없습니다.",
                      14, MUT, anchor="center")
-        self.gbtn(WIN_W / 2 - 70, by + bh - 52, 140, 34,
+        self.gbtn(bx + bw - 164, by + bh - 52, 140, 34,
                   "취소", None, self.close_pity_choice, MUT, True, 19)
+
+    def pity_flip(self, d):
+        n = len(self.unowned_tier_aspects(self.pity_choice_tier))
+        pages = max(1, (n + 5) // 6)
+        self.pity_page = max(0, min(pages - 1, getattr(self, "pity_page", 0) + d))
+        self.render()
 
     def gbtn(self, x, y, w, h, label, sub, cb, color, enabled, idx):
         hovered = enabled and self.hover == ("gch", idx)
@@ -244,6 +316,8 @@ class GachaMixin:
         lines = []
         if a.get("desc"):
             lines.append(a["desc"])
+        if a["id"] in WP_ID_LIST:
+            lines.extend(a["tip"])
         if a["id"] == "c_fate_lost":
             lines.append("패시브: 적 처치 시 체력 30 회복 · 체력 소비 100마다 필연 획득")
             lines.append("필연 보유 시 스킬 3이 [운명]으로 변경(전투당 1회):")
@@ -313,14 +387,25 @@ class GachaMixin:
         px, py = (WIN_W - pw) / 2, 30
         self.canvas.create_rectangle(px + 5, py + 5, px + pw + 5, py + ph + 5,
                                      fill="#05070A", outline="", stipple="gray50", tags="ui")
-        self.canvas.create_rectangle(px, py, px + pw, py + ph, fill=PANEL, outline=SHLD,
+        banner = self.banner_info()
+        bcol = banner["color"]
+        bi = BANNER_IDS.index(self.gacha_banner)
+        is_web = self.gacha_banner == "web"
+        theme = THEMES.get(self.gacha_banner)
+        self.canvas.create_rectangle(px, py, px + pw, py + ph, fill=PANEL, outline=bcol,
                                      width=2, tags="ui")
-        self.canvas.create_rectangle(px, py, px + pw, py + 5, fill=SHLD, outline="", tags="ui")
+        self.canvas.create_rectangle(px, py, px + pw, py + 5, fill=bcol, outline="", tags="ui")
         ix, iw = px + 24, pw - 48
 
         self.txt(ix, py + 14, "형상해석", 28, TXT, bold=True)
-        self.txt(ix + 140, py + 28, "조각으로 형상을 해석한다", 12, MUT, mono=True)
-        self.txt(px + pw - 24, py + 24, "[E] / [ESC] 닫기", 11, MUT, mono=True, anchor="ne")
+        self.txt(ix + 140, py + 16, banner["name"], 15, bcol, bold=True)
+        self.txt(ix + 140, py + 40, banner["sub"], 11, MUT, mono=True)
+        self.txt(px + pw - 24, py + 24, "[E] / [ESC] 닫기  ·  [← →] 테마", 11, MUT, mono=True, anchor="ne")
+        self.draw_theme_arrows(px - 50, px + pw + 10, py + ph / 2 - 40, 80,
+                               bi > 0, bi < len(BANNER_IDS) - 1,
+                               bcol,
+                               lambda: self.set_gacha_banner(BANNER_IDS[bi - 1]),
+                               lambda: self.set_gacha_banner(BANNER_IDS[bi + 1]), 7, 8)
 
         # 재화
         for i, (label, val, color) in enumerate([("조각", self.aspect_shards, SPC),
@@ -333,14 +418,15 @@ class GachaMixin:
 
         # 확률
         self.txt(ix, py + 128, "확률", 11, MUT, mono=True)
-        self.txt(ix + 50, py + 127, "★  69.3%", 13, STAR_COLOR[1], bold=True)
-        self.txt(ix + 160, py + 127, "★★  29.7%", 13, STAR_COLOR[2], bold=True)
-        self.txt(ix + 278, py + 127, "★★★  1%", 13, STAR_COLOR[3], bold=True)
+        rx = ix + 50
+        for st, pct in banner_rates(self.gacha_banner).items():
+            label = "%s  %s%%" % ("★" * st, ("%.1f" % pct).rstrip("0").rstrip("."))
+            self.txt(rx, py + 127, label, 13, STAR_COLOR[st], bold=True)
+            rx += 110 + 8 * st
 
         # 형상 도감으로 이동 (장착은 도감에서)
-        self.gbtn(ix, py + 142, 230, 30, "형상 도감 열기 · 장착 ▶", None,
-                  self.open_aspect_codex, SHLD, True, 6)
-        self.txt(ix + 246, py + 150, "해석한 형상은 도감에서 장착한다", 11, MUT, mono=True)
+        self.gbtn(ix, py + 142, 230, 30, "형상 도감 열기 · 장착 ▶" if not theme else "%s 형상 도감 · 장착 ▶" % theme["label"],
+                  None, self.open_aspect_codex, bcol, True, 6)
 
         # 해석 버튼
         bw = (iw - 12) / 2
@@ -455,13 +541,17 @@ class GachaMixin:
         if isinstance(h, tuple):
             if h[0] == "gdex" and h[1] < len(ASPECTS):
                 self.draw_aspect_tip(ASPECTS[h[1]])
+            elif h[0] == "gwl" and h[1] < len(WAL_ASPECTS):
+                self.draw_aspect_tip(WAL_ASPECTS[h[1]])
+            elif h[0] == "gsp" and h[1] < len(SPIDER_ASPECTS):
+                self.draw_aspect_tip(SPIDER_ASPECTS[h[1]])
             elif h[0] == "gcard" and h[1] < len(self.gacha_results):
                 self.draw_aspect_tip(self.gacha_results[h[1]][0])
         if self.pity_choice_open:
             self.render_pity_choice()
 
     def fx_gacha_rare(self, index, aspect):
-        accent = STAR_COLOR[3]
+        accent = {"web": WEB_COLOR, "wal": WAL_COLOR, "sis": SIS_COLOR}.get(aspect.get("theme"), STAR_COLOR[3])
         cx, cy = WIN_W / 2, 332
         veil = self.canvas.create_rectangle(112, 202, WIN_W - 112, 456,
                                             fill="#160E20", outline=accent, width=2,
@@ -512,9 +602,29 @@ class GachaMixin:
         """형상해석 창에서 바로 형상 도감(장착 화면)으로 넘어간다."""
         self.close_gacha()
         self.codex_open = True
-        self.codex_page = "aspect"
+        self.codex_page = ("aspect_" + self.gacha_banner) if self.gacha_banner != "normal" else "aspect"
         self.codex_sel = None
         self.render()
+
+    def theme_arrow_key(self, ev):
+        """← → 로 형상해석 테마 / 서재 페이지를 넘긴다."""
+        if ev.keysym not in ("Left", "Right"):
+            return False
+        right = ev.keysym == "Right"
+        if self.pity_choice_open:
+            self.pity_flip(1 if right else -1)
+            return True
+        if self.gacha_open:
+            i = BANNER_IDS.index(self.gacha_banner) + (1 if right else -1)
+            if 0 <= i < len(BANNER_IDS):
+                self.set_gacha_banner(BANNER_IDS[i])
+            return True
+        if self.codex_open and self.codex_page in MENU_PAGES:
+            i = MENU_PAGES.index(self.codex_page) + (1 if right else -1)
+            if 0 <= i < len(MENU_PAGES):
+                self.codex_flip(MENU_PAGES[i])
+            return True
+        return False
 
     def lobby_aspect(self):
         self.gacha_open = True
