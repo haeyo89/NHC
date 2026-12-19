@@ -276,6 +276,16 @@ class WorkshopMixin:
         if item.get("icon") == "cloak":
             self.draw_cloak_icon(cx, cy, size, item)
             return
+        if item.get("icon") == "note":
+            r = size * 0.34
+            pts = [cx - r, cy - r * 0.8, cx - r * 0.2, cy - r, cx + r * 0.7, cy - r * 0.85, cx + r, cy - r * 0.1,
+                   cx + r * 0.8, cy + r * 0.8, cx, cy + r, cx - r * 0.85, cy + r * 0.7, cx - r * 0.95, cy]
+            self.canvas.create_polygon(*pts, fill="#0B1A2A", outline="#7FDBFF", width=2, tags="ui")
+            for k in range(4):
+                yy = cy - r * 0.5 + k * r * 0.35
+                self.canvas.create_line(cx - r * 0.6, yy, cx + r * 0.55, yy + (k % 2) * 3 - 1,
+                                        fill="#18C7B8", width=1, tags="ui")
+            return
         cv = self.canvas
         col = ITEM_TIER_COLOR.get(item["tier"], MUT)
         dim = lerp_color(PANEL, col, 0.55)

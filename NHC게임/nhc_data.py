@@ -165,6 +165,11 @@ ITEMS["small_mirror"] = dict(
     desc="빛바랜 소망을 모아 기도하니 생겨난 거울\n아군의 생명력을 소폭 증가시키는 듯 하다",
     flavor="'그렇게 모아서 만들어진게 고작 거울 하나에요..? 뭐.. 싫다는건 아닌데..'",
     effect="효과: 모든 아군 최대 체력 +50")                      # 플레이버 텍스트는 나중에 여기에 적는다
+ITEMS["command_note"] = dict(
+    name="지령[쪽지]", tier=3, icon="note", usable=True,
+    desc="구깃구깃한 쪽지. 전투 중 행동을 지정하는 차례에 사용하면 히든 보스전에 진입한다\n진입 시 모든 아군의 체력 500 · 격파체력 300",
+    flavor="'펼쳐 읽어서는 안 될 것 같은 글자들이 빼곡히 적혀 있다..'",
+    effect="사용: 히든 보스전 enlxmfflsdis")
 ITEMS["torn_umbrella"] = dict(
     name="헤진 우산", tier=1, icon="umbrella",
     desc="소망을 모아 기도하니 생겨난 용도 불명의 우산\n아군의 공격력을 증가시키는 듯 하다",
@@ -179,7 +184,7 @@ ITEMS["worn_cloak"] = dict(
     desc="희미한 소망으로 무언가 소망하자 나타난 망토\n입게되면 쉽게 격파되지 않게 해주는 듯 하다",
     flavor="'옷..이에요?  망토인가? 많이 낡아서 제대로 입고다니진..\n어라 N님 이걸 입어보신다구요..?'",
     effect="효과: 모든 아군 최대 격파체력 +50")
-ITEM_ORDER = ["faded_wish", "dim_wish", "small_mirror", "torn_umbrella", "worn_cloak"]
+ITEM_ORDER = ["faded_wish", "dim_wish", "small_mirror", "torn_umbrella", "worn_cloak", "command_note"]
 # 제작소 레시피 — cost: {재료 아이템 id: 개수}
 WORKSHOP_RECIPES = [
     dict(id="small_mirror", cost={"faded_wish": 15}, max=2),

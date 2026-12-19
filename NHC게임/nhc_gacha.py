@@ -162,12 +162,19 @@ class GachaMixin:
         options = self.unowned_tier_aspects(tier)
         if tier == 2 and self.pity_tier2_claimed:
             self.gacha_notice = "★★ 천장은 이미 수령했다. 형상파편 스택은 유지 중이다."
+        elif tier == 3 and self.__dict__.get("aspect_ticket3", 0) > 0 and options:
+            self.pity_choice_open = True
+            self.pity_ticket = True
+            self.pity_page = 0
+            self.pity_choice_tier = 3
+            self.gacha_notice = ""
         elif self.aspect_pity < threshold:
             self.gacha_notice = "형상파편 %d개가 필요하다." % threshold
         elif not options:
             self.gacha_notice = "보유하지 않은 %s 형상이 없어 선택할 수 없다." % ("★★" if tier == 2 else "★★★")
         else:
             self.pity_choice_open = True
+            self.pity_ticket = False
             self.pity_page = 0
             self.pity_choice_tier = tier
             self.gacha_notice = ""
@@ -210,9 +217,10 @@ class GachaMixin:
         threshold = GACHA_PITY_TIER2 if tier == 2 else GACHA_PITY_TIER3
         aspect = next((item for item in self.unowned_tier_aspects(tier)
                        if item["id"] == aspect_id), None)
+        ticket = bool(self.__dict__.get("pity_ticket")) and tier == 3 and self.__dict__.get("aspect_ticket3", 0) > 0
         if (not self.pity_choice_open or tier not in (2, 3)
                 or (tier == 2 and self.pity_tier2_claimed)
-                or self.aspect_pity < threshold or not aspect):
+                or (self.aspect_pity < threshold and not ticket) or not aspect):
             return
         self.owned_aspects.add(aspect_id)
         if tier == 2:
@@ -221,6 +229,12 @@ class GachaMixin:
                 aspect["title"], self.aspect_pity)
             self.log("★★ 천장으로 [%s] 형상을 선택했다. 형상파편 스택 %d 유지." %
                      (aspect["title"], self.aspect_pity), STAR_COLOR[2])
+        elif ticket:
+            self.aspect_ticket3 -= 1
+            self.pity_ticket = False
+            self.gacha_notice = "★★★ 선택권 사용: %s · 남은 선택권 %d장" % (aspect["title"], self.aspect_ticket3)
+            self.log("★★★ 선택권으로 [%s] 형상을 선택했다. (남은 %d장)" %
+                     (aspect["title"], self.aspect_ticket3), STAR_COLOR[3])
         else:
             self.aspect_pity = 0
             self.pity_tier2_claimed = False
@@ -253,7 +267,7 @@ class GachaMixin:
         self.txt(WIN_W / 2, by + 28, star_text + " 천장 형상 선택", 24, star_color,
                  bold=True, anchor="center")
         stack_note = "형상파편 %d개 유지" % self.aspect_pity if tier == 2 \
-            else "선택하면 형상파편 스택이 0으로 초기화됩니다"
+            else ("선택권 1장을 사용합니다 (형상파편 유지)" if self.__dict__.get("pity_ticket") else "선택하면 형상파편 스택이 0으로 초기화됩니다")
         self.txt(WIN_W / 2, by + 60, "미보유 형상 중 하나를 선택하세요 · " + stack_note,
                  12, MUT, mono=True, anchor="center")
         gap = 12
@@ -469,10 +483,11 @@ class GachaMixin:
                   lambda: self.gacha_pity_exchange(2), STAR_COLOR[2],
                   self.aspect_pity >= GACHA_PITY_TIER2 and can_draw
                   and not self.pity_tier2_claimed and bool(tier2_options), 2)
+        _tk = self.__dict__.get("aspect_ticket3", 0)
         self.gbtn(ix + bw + 12, ey, bw, 42,
-                  "★★★ 원하는 형상 선택  (%d)" % GACHA_PITY_TIER3, None,
+                  ("★★★ 선택권 사용  (%d장)" % _tk) if _tk > 0 else "★★★ 원하는 형상 선택  (%d)" % GACHA_PITY_TIER3, None,
                   lambda: self.gacha_pity_exchange(3), STAR_COLOR[3],
-                  self.aspect_pity >= GACHA_PITY_TIER3 and can_draw
+                  (self.aspect_pity >= GACHA_PITY_TIER3 or _tk > 0) and can_draw
                   and bool(self.unowned_tier_aspects(3)), 3)
         if self.gacha_notice:
             self.txt(ix, ey + 50, self.gacha_notice, 11, SPC, mono=True)

@@ -323,6 +323,10 @@ class AdminMixin:
             self.abtn(ix, body_y + 210, mw, 42, "희미한 소망 초기화", None,
                       lambda: self.admin_item_reset("dim_wish"), MUT, idx)
             idx += 1
+            self.abtn(ix + mw + gap, body_y + 210, mw, 42,
+                      "지령[쪽지] +1 (%d)" % inv.get("command_note", 0), None,
+                      lambda: self.admin_item_add("command_note", 1), ITEM_TIER_COLOR[3], idx)
+            idx += 1
 
         elif self.admin_tab == "aspect":
             mw = (iw - gap * 3) / 4
