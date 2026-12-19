@@ -2628,7 +2628,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             queued.append(("HERO/H 피해 패시브: 보호막 +%d (%d/50)." %
                            (hero_damage_shield, target.hero_passive_shield_gained), HEAL))
         if (dmg > 0 and not target.broken and not fixed and not hero_revived and not no_break
-                and not target.orch_break_immune and target.hx != "hand"):
+                and not target.orch_break_immune and target.hx not in ("hand", "boss")):
             bd = dmg // 2
             if self.hxs and target.side == "ally":
                 bd += self.hx_brk_bonus(attacker)

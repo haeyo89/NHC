@@ -16,7 +16,7 @@ HX_BLACK = "#04070C"
 HX_BG = "#02050A"
 
 HX_ALLY_HP, HX_ALLY_BRK = 500, 300
-HX_BOSS_HP, HX_BOSS_BRK = 3000, 600          # 격파체력은 노션에 ??? — 임시값
+HX_BOSS_HP, HX_BOSS_BRK = 3000, 1          # 격파체력 없음 — 격파 불가
 HX_HAND_HP, HX_HAND_BRK = 1200, 500
 HX_FUSE_HP = 300           # 양손이 이 체력 이하가 되면 보스는 피해를 받고, 둘 다면 융합
 HX_SPLIT_HP = 1200         # 융합 중 보스 체력이 이 이하면 분리
@@ -265,6 +265,9 @@ class HiddenMixin:
         boss, L, R = h["boss"], h["L"], h["R"]
         if boss.hp <= 0:
             return
+        boss.broken = False
+        boss.broken_skips = 0
+        boss.brk = boss.max_brk
         for hand in (L, R):
             hand.broken = False
             hand.broken_skips = 0

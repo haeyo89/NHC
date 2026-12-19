@@ -168,7 +168,7 @@ ITEMS["small_mirror"] = dict(
 ITEMS["command_note"] = dict(
     name="지령[쪽지]", tier=3, icon="note", usable=True,
     desc="구깃구깃한 쪽지. 전투 중 행동을 지정하는 차례에 사용하면 히든 보스전에 진입한다\n진입 시 모든 아군의 체력 500 · 격파체력 300",
-    flavor="'펼쳐 읽어서는 안 될 것 같은 글자들이 빼곡히 적혀 있다..'",
+    flavor="작은 쪽지엔 붉은 꽃 모양이 그려져있다\n내용은.. enlxmffldis을 죽여라. 기한은 @#$% 전까지\n\n'어라.. 이런건 처음 보는데요..? ㅁ..뭔가.. C님이라면 쓸수있을지도?'",
     effect="사용: 히든 보스전 enlxmfflsdis")
 ITEMS["torn_umbrella"] = dict(
     name="헤진 우산", tier=1, icon="umbrella",
