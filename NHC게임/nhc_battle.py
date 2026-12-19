@@ -2476,10 +2476,10 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 self.gain_imperial_prayer(target, 20)
                 self.log("기도가 공허하게 울려퍼졌다..", HEAL)
         blocked_to_zero = False
-        if self.hxs and dmg > 0 and target.hx == "boss" and self.hx_invuln(target):
-            dmg = 0              # 양손이 쓰러지기 전까지 보스는 피해를 받지 않는다
+        if self.hxs and dmg > 0 and self.hx_immune(target):
+            dmg = 0              # 지정 불가인 보스 · 융합 중인 양손은 어떤 피해도 받지 않는다
             blocked_to_zero = True
-            self.log("%s은(는) 양손이 버티는 동안 피해를 받지 않는다." % target.name, HX_SKY)
+            self.log("%s은(는) 피해를 받지 않는다." % target.name, HX_SKY)
         imperial_safety = (self.is_imperial_n(target)
                    and target.imperial_safety_round == self.round)
         if dmg > 0 and not fixed:

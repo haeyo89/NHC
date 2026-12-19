@@ -1167,6 +1167,9 @@ class AdminAspectsMixin:
             return False
         for u in burned:
             n = u.burn
+            if self.hxs and self.hx_immune(u):
+                u.burn = 0
+                continue
             u.burn = (n // 2) if (u.side == "enemy" and self.wp_blaze()) else 0     # 작열지대 — 수치/2 만큼만 감소
             n += self.wp_black_tick(u, n)
             u.hp = max(0, u.hp - n)

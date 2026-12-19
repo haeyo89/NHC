@@ -207,6 +207,11 @@ class HiddenMixin:
         u = u or (h and h["boss"])
         return bool(h) and u.hx == "boss" and not h["fused"] and u.hp > 0
 
+    def hx_immune(self, u):
+        h = self.hxs
+        return bool(h) and u.hx is not None and u.hp > 0 and (
+            (u.hx == "boss" and not h["fused"]) or (u.hx == "hand" and h["fused"]))
+
     def hx_untargetable(self, u):
         h = self.hxs
         if not h:
