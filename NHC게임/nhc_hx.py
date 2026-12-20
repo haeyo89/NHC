@@ -484,17 +484,22 @@ class HiddenMixin:
         newmax = max(3, (h["vk_max"] or HX_VK_START) - 2)
         h["vk"] = h["vk_max"] = newmax
         self.log("wlfud:vkauf를 다시 %d 얻었다." % newmax, HX_TEAL)
-        self.hx_fx_sword(targets)
+        ms = self.hx_fx_sword(targets)
+        left = [len(targets)]
 
-        def step(i):
-            if i >= len(targets):
+        def landed(t, d):
+            self.log("   └ %s에게 %d 피해." % (t.name, d), DMG)
+            left[0] -= 1
+            if left[0] <= 0:
+                self.schedule(500, done)
+
+        def strike():
+            if not targets:
                 self.schedule(300, done)
                 return
-            t = targets[i]
-            self.apply_damage(u, t, 95, "heavy",
-                              lambda d, t=t: (self.log("   └ %s에게 %d 피해." % (t.name, d), DMG),
-                                              step(i + 1)))
-        self.schedule(700, lambda: step(0))
+            for t in targets:
+                self.apply_damage(u, t, 95, "heavy", lambda d, t=t: landed(t, d))
+        self.schedule(ms, strike)
 
     def hx_do_hand(self, u, plan, done):
         t = self.valid_target(u, plan, "ally")
