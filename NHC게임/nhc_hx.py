@@ -169,7 +169,17 @@ class HiddenMixin:
 
     def hx_return(self):
         snap = self.hx_snap
+        if not snap:
+            return
         self.hxs = None
+        try:
+            self.canvas.delete("hxbg")
+            self.canvas.configure(bg=theme_of(self.phase)["bg"])
+        except Exception:
+            pass
+        self._hx_bg_drawn = False
+        self.game_over = False
+        self.modal = None
         self.hx_snap_saved = snap
         self.hx_snap = None
         for uid in ("HB", "HL", "HR"):
