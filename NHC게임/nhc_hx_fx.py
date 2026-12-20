@@ -278,13 +278,90 @@ class HiddenFxMixin:
         self._hx_shake_hit(tid, 0.88, 0.2)
         return 880
 
-    # ---------------- 뒤틀린 검 ----------------
+    # ---------------- 뒤틀린 검 — 아군 머리 위로 대검이 내려치고 폭발, 바닥에 자국 ----------------
     def hx_fx_sword(self, targets):
-        self.add_fx([self.canvas.create_rectangle(0, 0, WIN_W, WIN_H, fill=HX_BLACK, outline="",
-                                                  stipple="gray50", tags="fx")], 0.5)
+        cv = self.canvas
+        self.add_fx([cv.create_rectangle(0, 0, WIN_W, WIN_H, fill=HX_BLACK, outline="",
+                                         stipple="gray50", tags="fx")], 0.9)
         for i, a in enumerate(targets):
-            self.root.after(200 + i * 90, lambda a=a: (self.fx_slash(a.id, 3, HX_TEAL),
-                                                      self.fx_flash(a.id, HX_NAVY, "gray50")))
+            self._hx_greatsword(a.id, 0.12 * i)
+
+    def _hx_greatsword(self, tid, delay):
+        def go():
+            cv = self.canvas
+            tx, ty = self.center_of(tid)
+            gy = ty + 52
+            top, hit_t, dur = -140, 0.5, 0.75
+            blade = cv.create_polygon(0, 0, 0, 0, 0, 0, fill=HX_BLACK, outline=HX_TEAL, width=2, tags="fx")
+            edge = cv.create_line(0, 0, 0, 0, fill=HX_SKY, width=2, tags="fx")
+            guard = cv.create_polygon(0, 0, 0, 0, 0, 0, fill=HX_NAVY, outline=HX_TEAL, width=2, tags="fx")
+            grip = cv.create_line(0, 0, 0, 0, fill=HX_NAVY_D, width=8, capstyle="round", tags="fx")
+            aura = cv.create_oval(0, 0, 0, 0, outline=HX_TEAL, width=2, tags="fx")
+            items = [aura, grip, blade, guard, edge]
+            L = 150
+
+            def up(p, e):
+                t = p * dur
+                q = _smooth(min(1.0, t / hit_t)) ** 1.6
+                tip = top + (gy - top) * q
+                wob = (1 - q) * 10 * math.sin(t * 40)
+                x = tx + wob
+                ys = [tip - L + L * k / 6.0 for k in range(7)]
+                lw = [0, 17, 11, 19, 10, 16, 0]
+                lw[6] = 2
+                left = [(x - lw[k] - (4 if k % 2 else -4), ys[k]) for k in range(7)]
+                right = [(x + lw[k] + (4 if k % 2 else -4), ys[k]) for k in range(7)]
+                pts = [c for pt in left + right[::-1] for c in pt]
+                cv.coords(blade, *pts)
+                cv.coords(edge, *[c for k in range(7) for c in (x + (lw[k] * 0.2 if k % 2 else -lw[k] * 0.2), ys[k])])
+                gy0 = tip - L
+                cv.coords(guard, x - 30, gy0, x - 22, gy0 - 12, x + 22, gy0 - 12, x + 30, gy0, x, gy0 + 7)
+                cv.coords(grip, x, gy0 - 12, x, gy0 - 52)
+                r = 34 + 10 * math.sin(t * 24)
+                cv.coords(aura, x - r, tip - L * 0.5 - r, x + r, tip - L * 0.5 + r)
+                cv.itemconfig(aura, outline=lerp_color(HX_TEAL, HX_BG, 0.3 + 0.6 * (1 - q)))
+                if t >= hit_t:
+                    f = (t - hit_t) / (dur - hit_t)
+                    for it in items:
+                        cv.itemconfig(it, state="hidden")
+                    return f
+            up(0, None)
+            self.add_fx(items, dur, up)
+
+            def impact():
+                self.shakes[tid] = max(self.shakes.get(tid, 0), 0.4)
+                self.fx_flash(tid, HX_SKY, "gray50")
+                for k, col in enumerate((HX_SKY, HX_TEAL, HX_NAVY)):
+                    self._hx_ring(tx, gy, 8, 95 + 30 * k, col, 0.4 + 0.06 * k, 5 - k)
+                self._hx_burst(tx, gy - 10, HX_TEAL, 18, 120, 4, 0.6)
+                self._hx_burst(tx, gy - 10, HX_NAVY, 12, 90, 5, 0.6)
+                self._hx_burst(tx, gy - 10, HX_SKY, 8, 150, 2, 0.5)
+                self._hx_scar(tx, gy)
+                self.render()
+            self.root.after(int(hit_t * 1000), impact)
+        self.root.after(int(delay * 1000), go)
+
+    def _hx_scar(self, x, y):
+        """폭발한 자리에 남는 그을린 자국 — 검은 타원과 갈라진 청록 금."""
+        cv = self.canvas
+        its = [cv.create_oval(x - 78, y - 15, x + 78, y + 15, fill=HX_BLACK, outline=HX_NAVY, width=2, tags="fx"),
+               cv.create_oval(x - 46, y - 8, x + 46, y + 8, fill=HX_NAVY_D, outline="", tags="fx")]
+        cracks = []
+        for _ in range(7):
+            a = random.uniform(0, math.tau)
+            r1, r2 = random.uniform(22, 40), random.uniform(60, 96)
+            cracks.append(cv.create_line(x + math.cos(a) * r1, y + math.sin(a) * r1 * 0.2,
+                                         x + math.cos(a + 0.15) * (r1 + r2) / 2, y + math.sin(a + 0.15) * (r1 + r2) * 0.1,
+                                         x + math.cos(a) * r2, y + math.sin(a) * r2 * 0.2,
+                                         fill=HX_TEAL, width=2, tags="fx"))
+
+        def up(p, e):
+            if p > 0.6:
+                c = (p - 0.6) / 0.4
+                cv.itemconfig(its[0], outline=lerp_color(HX_NAVY, HX_BG, c))
+                for ck in cracks:
+                    cv.itemconfig(ck, fill=lerp_color(HX_TEAL, HX_BG, c))
+        self.add_fx(its + cracks, 2.6, up)
 
     # ---------------- 융합 / 분리 ----------------
     def hx_fx_fuse(self, fuse):
