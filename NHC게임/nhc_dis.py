@@ -41,8 +41,8 @@ class DisMixin(DisFxMixin):
             if tw and u.hp < u.max_hp:
                 u.hp = min(u.max_hp, u.hp + 5)
                 self.fx_number(u.id, "+5", HEAL, 16, dy=-14)
-            pool = ["c1", "c2", "c3", "c4"] + (["sword", "force"] if tw else [])
-            w["cmds"] = random.sample(pool, 2 if w["emo"] >= DIS_EMO_MAX else 1)
+            w["open"] = False
+            w["cmds"] = random.sample(["c1", "c2", "c3", "c4"], 2 if w["emo"] >= DIS_EMO_MAX else 1)
 
     def dis_atk_bonus(self, u):
         return 5 if self.dis_twisted(u) else 0
@@ -92,13 +92,17 @@ class DisMixin(DisFxMixin):
         self.log("   └ %s의 수비행동이 다음 턴 동안 봉인된다." % t.name, DIS_C)
 
     # ---------------- 지령 (선택 UI) ----------------
+    def dis_cmd_list(self, u):
+        w = u.wp
+        return list(w["cmds"]) + (["sword", "force"] if self.dis_twisted(u) else [])
+
     def dis_cmd_buttons(self, u, x, y, w):
         if not self.is_wp(u, "wp_dis"):
             return
         ww = u.wp
         bx = x + w - 16
         if self.pending and self.pending.get("type") == "dis_cmd":
-            bx -= self.hbtn(bx, y + 8, None, 24, "← 취소", self.cancel_pending, MUT, anchor="ne") + 8
+            self.hbtn(bx, y + 8, None, 24, "← 취소", self.cancel_pending, MUT, anchor="ne")
             return
         if ww["cmd_plan"]:
             nm = DIS_CMDS[ww["cmd_plan"]["key"]]["name"]
@@ -108,18 +112,37 @@ class DisMixin(DisFxMixin):
             wait = DIS_CMD_CD - (self.round - ww["cmd_round"])
             self.txt(bx, y + 14, "지령 — %d턴 뒤 사용 가능" % wait, 12, MUT, mono=True, anchor="ne")
             return
-        for key in reversed(ww["cmds"]):
-            bx -= self.hbtn(bx, y + 8, None, 24, "지령 · " + DIS_CMDS[key]["name"],
-                            (lambda k=key: self.dis_choose_cmd(k)), DIS_C, anchor="ne") + 8
+        self.hbtn(bx, y + 8, None, 24, "지령 ▲" if ww.get("open") else "지령", self.dis_toggle_cmd, DIS_C, anchor="ne")
+        if not ww.get("open"):
+            return
+        keys = self.dis_cmd_list(u)
+        gap, ph = 10, 70
+        py = y - ph - 8
+        cw = (w - 32 - gap * (len(keys) - 1)) / len(keys)
+        self.canvas.create_rectangle(x, py - 6, x + w, py + ph + 4, fill=PANEL, outline=DIS_C, tags="ui")
+        for n, key in enumerate(keys):
+            cx = x + 16 + n * (cw + gap)
+            d = DIS_CMDS[key]
+            col = DIS_SKY if d.get("twist") else DIS_C
+            self.canvas.create_rectangle(cx, py, cx + cw, py + ph - 8, fill=PANEL2, outline=col, tags="ui")
+            self.txt(cx + 10, py + 6, d["name"], 14, col, bold=True)
+            self.wtxt(cx + 10, py + 28, cw - 20, d["desc"].replace("뒤틀림 전용 · ", ""), 10, MUT, mono=True)
+            self.buttons.append(dict(x=cx, y=py, w=cw, h=ph - 8, cb=(lambda k=key: self.dis_choose_cmd(k))))
+
+    def dis_toggle_cmd(self):
+        u = self.acting
+        if self.state != "plan" or self.busy or not u or not self.is_wp(u, "wp_dis"):
+            return
+        u.wp["open"] = not u.wp.get("open")
+        self.render()
 
     def dis_choose_cmd(self, key):
         u = self.acting
         if self.state != "plan" or self.busy or not u or not self.is_wp(u, "wp_dis") or not self.dis_ready(u):
             return
-        if key not in u.wp["cmds"]:
+        if key not in self.dis_cmd_list(u):
             return
-        if DIS_CMDS[key].get("twist") and not self.dis_twisted(u):
-            return
+        u.wp["open"] = False
         if DIS_CMDS[key]["ally"]:
             self.pending = dict(type="dis_cmd", key=key, side="ally")
             self.status_msg = "[%s] 대상으로 지정할 아군을 선택하세요." % DIS_CMDS[key]["name"]
@@ -131,6 +154,7 @@ class DisMixin(DisFxMixin):
         w = u.wp
         w["cmd_prev"], w["cmd_round"] = w["cmd_round"], self.round
         w["cmd_plan"] = dict(key=key, target=tid)
+        w["open"] = False
         self.pending = None
         self.status_msg = None
         self.log("%s: 지령 [%s] 예약 — 속도와 무관하게 가장 먼저 사용한다." % (u.name, DIS_CMDS[key]["name"]), DIS_C)
