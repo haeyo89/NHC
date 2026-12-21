@@ -147,6 +147,18 @@ class DisMixin(DisFxMixin):
             self.pending = dict(type="dis_cmd", key=key, side="ally")
             self.status_msg = "[%s] 대상으로 지정할 아군을 선택하세요." % DIS_CMDS[key]["name"]
             self.render()
+        elif key == "force":
+            w = u.wp
+            w["cmd_prev"], w["cmd_round"] = w["cmd_round"], self.round
+            self.pending = None
+            self.status_msg = None
+            self.busy = True
+
+            def fin():
+                self.busy = False
+                self.status_msg = None
+                self.render()
+            self.dis_do_cmd(u, dict(key="force", target=None), fin)
         else:
             self.dis_reserve(u, key, None)
 

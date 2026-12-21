@@ -1256,7 +1256,7 @@ DIS_CMDS = {
     "c4": dict(name="지령 IV", ally=True, desc="지정한 아군이 이번 턴 받는 피해 10 감소"),
     "sword": dict(name="뒤틀린 검", ally=False, twist=True, desc="뒤틀림 전용 · 모든 적에게 80 피해, 부식 5 부여"),
     "force": dict(name="불길한 힘", ally=False, twist=True,
-                  desc="뒤틀림 전용 · 자신의 SP 2 획득, 다음 턴 회복한 만큼 SP 감소 (0 미만 불가)"),
+                  desc="뒤틀림 전용 · 누르면 즉시 발동 · 자신의 SP 2 획득, 다음 턴 회복한 만큼 SP 감소 (0 미만 불가)"),
 }
 WP_DIS_SKILLS = [
     _wp_sk("의지의 검", 2, "wp_ds_1", 15, "지정한 대상에게 3회 적중 (추가 적중 불가) / 10~15 · 10~15 · 15~20 피해 · 3타: 부식 2 부여"),
