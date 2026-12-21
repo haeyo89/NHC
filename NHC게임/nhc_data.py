@@ -871,7 +871,7 @@ WAL_COLOR = "#3FD17A"        # {발푸르기스의 밤} — 초록 톤
 WP_ID_LIST = ["wp_regret", "wp_bullet", "wp_redeye", "wp_mourn", "wp_love", "wp_sword", "wp_echo", "wp_hornet",
               "wp_dawn_n", "wp_dawn_d", "wp_dawn_h",
               "wp_wedge_n", "wp_wedge_c", "wp_wedge_d",
-              "wp_ren_n", "wp_ren_h", "wp_ren_c"]
+              "wp_ren_n", "wp_ren_h", "wp_ren_c", "wp_dis"]
 WP_REGRET_C = "#9AA7B8"
 WP_FIRE = "#FF6A3D"
 WP_RED = "#E5484D"
@@ -1241,11 +1241,45 @@ WP_REN_C_ASPECT = dict(id="wp_ren_c", char="C", title="르누아르 건조장/C"
     "   턴 시작 시 규칙위반 3인 적이 있어도 벌칙 +1 · 벌칙이 3이면 마지막 공격 대상에게 [퍼니싱 버니싱 피니싱] 후 벌칙 제거",
 ])
 SIS_ASPECTS = [WP_REN_N_ASPECT, WP_REN_H_ASPECT, WP_REN_C_ASPECT]
+# ---- 히든 보스 전용 형상 enlxmffldis/D ----
+DIS_C = "#18C7B8"
+DIS_SKY = "#7FDBFF"
+DIS_NAVY = "#243B8F"
+DIS_BLACK = "#04070C"
+DIS_COR = "#52E3B0"          # 부식
+DIS_EMO_MAX = 3
+DIS_CMD_CD = 2               # 지령은 2턴마다 1회
+DIS_CMDS = {
+    "c1": dict(name="지령 I", ally=True, desc="지정한 아군의 체력 20 회복"),
+    "c2": dict(name="지령 II", ally=True, desc="지정한 아군의 공격력 5 증가 (이번 턴)"),
+    "c3": dict(name="지령 III", ally=True, desc="지정한 아군의 스킬 포인트 1 회복"),
+    "c4": dict(name="지령 IV", ally=True, desc="지정한 아군이 이번 턴 받는 피해 10 감소"),
+    "sword": dict(name="뒤틀린 검", ally=False, twist=True, desc="뒤틀림 전용 · 모든 적에게 80 피해, 부식 5 부여"),
+    "force": dict(name="불길한 힘", ally=False, twist=True,
+                  desc="뒤틀림 전용 · 자신의 SP 2 획득, 다음 턴 회복한 만큼 SP 감소 (0 미만 불가)"),
+}
+WP_DIS_SKILLS = [
+    _wp_sk("의지의 검", 2, "wp_ds_1", 15, "지정한 대상에게 3회 적중 (추가 적중 불가) / 10~15 · 10~15 · 15~20 피해 · 3타: 부식 2 부여"),
+    _wp_sk("도시의 의지", 4, "wp_ds_2", 45, "사용 시 SP 1 환급 · 지정한 대상에게 45 피해 · 부식 2 부여"),
+    _wp_sk("불길한 낙인", 5, "wp_ds_3", 40, "지정한 대상에게 2회 적중 (추가 적중 불가) / 30 피해 · 40 피해 · 다음 턴 수비행동 봉인 · 부식 3 부여"),
+]
+WP_DIS_ASPECT = dict(id="wp_dis", char="D", title="enlxmffldis/D", star=3,
+                     desc="히든 보스 전용 형상 · enlxmfflsdis 처치 보상 (게임당 1회)",
+                     skills=WP_DIS_SKILLS, theme="hid", tip=[
+    "패시브: Children of the City (Replica) — 스킬포인트 최대치 +1",
+    "   스킬창 오른쪽 위에 [지령]이 추가된다 (아군만 대상 · 2턴마다 1회 · 속도와 무관하게 가장 먼저 사용)",
+    "   지령은 매턴 무작위 1가지가 나타난다 (감정고조 III면 2가지)",
+    "   전투 시작 시 감정고조 I · 지령을 쓸 때마다 1단계 상승 (턴당 1회)",
+    "   II: 속도 최소값 +1 / III: 속도 최소값 +1 · 뒤틀림 · 지령 선택지 +1",
+    "   뒤틀림: 공격력 +5 · 매턴 체력 5 회복 · 지령에 뒤틀린 검·불길한 힘이 추가된다",
+    "   부식: 피해를 받을 때 수치만큼 추가 피해 · 턴 종료 시 수치/2 만큼 감소",
+])
+HID_ASPECTS = [WP_DIS_ASPECT]
 WAL_ASPECTS = [WP_REGRET_ASPECT, WP_BULLET_ASPECT, WP_REDEYE_ASPECT, WP_MOURN_ASPECT,
                WP_LOVE_ASPECT, WP_SWORD_ASPECT, WP_ECHO_ASPECT, WP_HORNET_ASPECT,
                WP_DAWN_N_ASPECT, WP_DAWN_D_ASPECT, WP_DAWN_H_ASPECT,
                WP_WEDGE_N_ASPECT, WP_WEDGE_C_ASPECT, WP_WEDGE_D_ASPECT]
-ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS + SIS_ASPECTS
+ALL_ASPECTS = ASPECTS + SPIDER_ASPECTS + WAL_ASPECTS + SIS_ASPECTS + HID_ASPECTS
 GACHA_BANNERS = [
     dict(id="normal", name="일반 해석", color=SHLD, sub="조각으로 형상을 해석한다"),
     dict(id="web", name="특별해석 {거미집}", color=WEB_COLOR,
@@ -1262,6 +1296,7 @@ THEMES = {
     "web": dict(label="거미집", color=WEB_COLOR, aspects=SPIDER_ASPECTS),
     "wal": dict(label="발푸르기스의 밤", color=WAL_COLOR, aspects=WAL_ASPECTS),
     "sis": dict(label="시지프 백화점", color=SIS_COLOR, aspects=SIS_ASPECTS),
+    "hid": dict(label="히든 보스", color=DIS_C, aspects=HID_ASPECTS),
 }
 
 
@@ -1489,4 +1524,18 @@ SIS_EFFECTS = [
          desc="규칙을 어겼을 때 · 턴 시작 시 규칙위반 3인 적이 있을 때 +1 / 3이면 마지막 공격 대상에게 퍼니싱 버니싱 피니싱 후 전부 제거"),
 ]
 THEMES["sis"].update(effects=SIS_EFFECTS, cats=SIS_EFFECT_CATS)
+HID_EFFECT_CATS = [
+    ("buff", "버프 · 상태 (히든 보스 전용)", HEAL),
+    ("debuff", "디버프 (히든 보스 전용)", CURSE),
+    ("gauge", "형상 고유 수치 (히든 보스 전용)", SHLD),
+]
+HID_EFFECTS = [
+    dict(id="dis_emo", cat="gauge", name="감정고조", color=DIS_C, scope="enlxmffldis/D",
+         desc="전투 시작 시 I / 지령을 쓸 때마다 1단계 상승 (턴당 1회) / II: 속도 최소값 +1 / III: 속도 최소값 +1 · 뒤틀림 · 지령 선택지 +1 (중첩되지 않음)"),
+    dict(id="dis_twist", cat="buff", name="뒤틀림", color=DIS_SKY, scope="enlxmffldis/D",
+         desc="공격력 +5 · 매턴 체력 5 회복 / 지령에 뒤틀린 검·불길한 힘 추가"),
+    dict(id="dis_cor", cat="debuff", name="부식", color=DIS_COR, scope="enlxmffldis/D",
+         desc="피해를 받을 때 수치만큼 추가 피해 / 턴 종료 시 수치/2 만큼 감소 · 0이 되면 소멸"),
+]
+THEMES["hid"].update(effects=HID_EFFECTS, cats=HID_EFFECT_CATS)
 MENU_PAGES = ["menu"] + ["menu_" + _k for _k in THEMES]    # 서재 페이지 순서 (← →)

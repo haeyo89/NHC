@@ -80,7 +80,7 @@ class GachaMixin:
         unit.aspect_id = aspect_id
         self.__dict__.setdefault("equipped", {})[aspect["char"]] = aspect_id
         unit.skills = aspect["skills"]
-        unit.max_sp = 10 if aspect_id == "n_imperial" else MAX_SP
+        unit.max_sp = 10 if aspect_id == "n_imperial" else (MAX_SP + 1 if aspect_id == "wp_dis" else MAX_SP)
         unit.sp = min(unit.sp, unit.max_sp)
         if aspect_id == "c_underboss":
             self.ub_reset(unit)

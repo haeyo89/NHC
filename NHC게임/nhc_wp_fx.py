@@ -105,6 +105,8 @@ class WalpurgisFxMixin(WalpurgisFx2Mixin, WalpurgisFx3Mixin, WalpurgisFx4Mixin, 
                 return self.fx_wp_hornet(u, k, i, total, tl)
             if k.startswith(("wp_rn_", "wp_rh_", "wp_rc_")):
                 return self.fx_wp_ren(u, sk, h, i, total, tl)
+            if k.startswith("wp_ds_"):
+                return self.fx_dis_skill(u, sk, h, i, total, tl)
             if k.startswith("wp_sword"):
                 return self.fx_wp_sword(u, sk, h, i, total, tl)
             if k.startswith("wp_wd_"):

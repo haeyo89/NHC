@@ -161,8 +161,11 @@ class HiddenMixin:
                      (self.aspect_ticket3, HX_REWARD_SHARDS), SPC)
         else:
             self.log("클리어 보상: 조각 +%d (선택권은 한 번만 받는다)" % HX_REWARD_SHARDS, SPC)
-        self.log("(enlxmffldis/D 는 개발 예정)", MUT)
-        self.banner("CLEAR", ("3성 형상 선택권 +2 · " if first else "") + "조각 +%d" % HX_REWARD_SHARDS)
+        got_d = "wp_dis" not in self.owned_aspects
+        if got_d:
+            self.owned_aspects.add("wp_dis")
+            self.log("히든 보스 전용 형상 [enlxmffldis/D]를 획득했다! (도감에서 장착)", HX_SKY)
+        self.banner("CLEAR", ("3성 형상 선택권 +2 · " if first else "") + ("enlxmffldis/D · " if got_d else "") + "조각 +%d" % HX_REWARD_SHARDS)
         beep([(523, 90), (659, 90), (784, 90), (1046, 200)], self.sound)
         self.render()
         self.schedule(2600, self.hx_return)

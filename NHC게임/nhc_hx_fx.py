@@ -279,12 +279,12 @@ class HiddenFxMixin:
         return 880
 
     # ---------------- 뒤틀린 검 — 아군 머리 위로 대검이 내려치고 폭발, 바닥에 자국 ----------------
-    def hx_fx_sword(self, targets):
+    def hx_fx_sword(self, targets, row_y=None):
         """필드 중앙에 거대한 대검 하나가 내려꽂힌다. 충돌 시각(ms)을 돌려준다."""
         cv = self.canvas
         self.add_fx([cv.create_rectangle(0, 0, WIN_W, WIN_H, fill=HX_BLACK, outline="",
                                          stipple="gray50", tags="fx")], 1.1)
-        cx, gy = WIN_W / 2, ALLY_Y + CARD_H - 6
+        cx, gy = WIN_W / 2, (ALLY_Y if row_y is None else row_y) + CARD_H - 6
         s, hit_t, dur = 2.6, 0.65, 0.95
         blade = cv.create_polygon(0, 0, 0, 0, 0, 0, fill=HX_BLACK, outline=HX_TEAL, width=3, tags="fx")
         edge = cv.create_line(0, 0, 0, 0, fill=HX_SKY, width=3, tags="fx")

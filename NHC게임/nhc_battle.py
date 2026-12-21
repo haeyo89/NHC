@@ -951,6 +951,9 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         opts = [("normal", w_atk), ("guard", w_gd), ("evade", w_ev)]
         if w_skill > 0:
             opts.append(("skill", w_skill))
+        if e.wp_d.get("dis_seal") == self.round:
+            opts = [o for o in opts if o[0] not in ("guard", "evade")]
+            self.log("%s의 수비행동이 봉인되어 있다." % e.name, DIS_C)
         total = sum(w for _, w in opts)
         r = random.random() * total
         choice = "normal"
@@ -1217,6 +1220,10 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
             self.render()
             return
         u = self.acting
+        if self.pending["type"] == "dis_cmd":
+            if t.alive:
+                self.dis_reserve(u, self.pending["key"], uid)
+            return
         if self.pending["type"] == "skill":
             sk = self.pending["skill"]
             if not t.alive:
@@ -1264,7 +1271,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.acting = None
         self.pending = None
         self.res_idx = 0
-        self.resolve_next()
+        self.dis_cmd_phase(self.resolve_next)
 
     def resolve_next(self):
         if self.game_over:
@@ -2374,6 +2381,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 and not transfer and fx not in ("fate", "admin") and raw > 0):
             _cb0 = cb
             cb = lambda d: self.wp_echo_trigger(attacker, target, d, lambda: _cb0(d))
+        if (attacker is not None and raw > 0 and not fixed and attacker.wp_d.get("dis_atk") == self.round):
+            raw += 5            # 지령 II — 공격력 +5
         if (self.hxs and attacker is not None and attacker.hx and raw > 0 and not fixed
                 and attacker.hx_atk_round == self.round):
             raw += 5            # 지령 I — 공격력 +5
@@ -2519,6 +2528,14 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
 
             if self.hxs and dmg > 0:
                 dmg = self.hx_reduce(target, dmg)
+            if dmg > 1 and target.wp_d.get("dis_dr") == self.round:
+                dmg = max(1, dmg - 10)
+                self.log("%s의 [지령 IV]로 피해 감소." % target.name, DIS_SKY)
+            if dmg > 0 and target.wp_d.get("corrode", 0) > 0:
+                cor = target.wp_d["corrode"]
+                dmg += cor
+                self.log("%s은 부식으로 추가 피해 +%d!" % (target.name, cor), DIS_COR)
+                self.fx_dis_corr_hit(target.id)
             if target.shield > 0 and dmg > 0:
                 absorbed = min(target.shield, dmg)
                 target.shield -= absorbed
@@ -4746,6 +4763,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 badges.append(("환상 %d%%" % u.ult_gauge, _ult["color"], "#FFFFFF"))
         if u.burn > 0:
             badges.append(("화상 %d" % u.burn, BS_FIRE, "#2A1C00"))
+        if u.wp_d.get("corrode", 0) > 0:
+            badges.append(("부식 %d" % u.wp_d["corrode"], DIS_COR, "#08221D"))
         if not dead:
             badges.extend(self.wp_badges(u))
         if u.wp_d.get("wedgeN", 0) > 0:
@@ -4992,6 +5011,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
                 hint = "포르티시모 소모 SP %d/%d — 스킬 3 버튼을 연타해 늘리고, 적 카드를 클릭해 확정 (3 이상이면 모든 적)" % (
                     self.pending["skill"]["cost"], min(6, u.sp))
                 self.hbtn(x + w - 16 - 130, y + 8, 130, 24, "← 취소", self.cancel_pending, MUT)
+            self.dis_cmd_buttons(u, x, y, w)
             self.txt(x + 16, y + 34, hint, 11, MUT, mono=True)
 
             bw, bh, gap = (w - 32 - 2 * 10) / 3, 40, 10
