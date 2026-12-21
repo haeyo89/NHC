@@ -115,6 +115,23 @@ class AdminMixin:
         self.status_msg = "처치할 아군을 선택하세요."
         self.render()
 
+    def admin_begin_kill_enemy(self):
+        self.admin = False
+        self.admin_kill_pending = "enemy"
+        self.status_msg = "처치할 적을 선택하세요."
+        self.render()
+
+    def admin_kill_enemy(self, target):
+        self.log("[ADMIN] %s을(를) 처치한다." % target.name, DMG)
+        if self.hxs and target.hx:
+            self.hxs["boss"].hp = 0
+            self.hx_win()
+            return
+        target.hp = 0
+        self.fx_heavy(target.id)
+        if not self.check_end():
+            self.render()
+
     def admin_cancel_kill_ally(self):
         self.admin_kill_pending = False
         self.status_msg = None
@@ -353,7 +370,7 @@ class AdminMixin:
             misc = [
                 ("아군 완전 회복", "체력·격파체력 최대", self.admin_full_heal, HEAL),
                 ("아군 SP 최대", "전원 SP %d" % MAX_SP, self.admin_sp_max, SPC),
-                ("현재 적 전멸", "즉시 페이즈 클리어", self.admin_clear_wave, DMG),
+                ("적 처치", "클릭 후 적 선택 · 히든 보스도 가능", self.admin_begin_kill_enemy, DMG),
                 ("아군 처치", "클릭 후 아군 선택", self.admin_begin_kill_ally, DMG),
             ]
             for i, (label, sub, cb, color) in enumerate(misc):

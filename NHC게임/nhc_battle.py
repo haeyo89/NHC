@@ -1198,12 +1198,17 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
     def on_card_click(self, uid):
         if self.admin_kill_pending:
             target = self.units.get(uid)
-            if not target or target.side != "ally" or not target.alive:
-                self.status_msg = "처치할 살아 있는 아군을 선택하세요."
+            want = "enemy" if self.admin_kill_pending == "enemy" else "ally"
+            if not target or target.side != want or not target.alive:
+                self.status_msg = "처치할 살아 있는 %s을 선택하세요." % ("적" if want == "enemy" else "아군")
                 self.render()
                 return
+            enemy_kill = want == "enemy"
             self.admin_kill_pending = False
             self.status_msg = None
+            if enemy_kill:
+                self.admin_kill_enemy(target)
+                return
             self.admin_kill_ally(target)
             return
         # 증강 '전술 재정비' 대상 지정
@@ -4624,7 +4629,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
 
     def targetable(self, u):
         if self.admin_kill_pending:
-            return u.side == "ally" and u.alive
+            return u.side == ("enemy" if self.admin_kill_pending == "enemy" else "ally") and u.alive
         # 증강 '전술 재정비' 대상 지정 중에는 살아있는 아군이 대상
         if self.state == "augment_target":
             return u.side == "ally" and u.alive
@@ -4943,7 +4948,7 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.canvas.create_rectangle(x, y, x + w, y + h, fill=PANEL2, outline=BRD, tags="ui")
 
         if self.admin_kill_pending:
-            self.txt(x + 16, y + 16, "[ADMIN] 처치할 아군을 선택하세요", 19, DMG, bold=True)
+            self.txt(x + 16, y + 16, "[ADMIN] 처치할 %s을 선택하세요" % ("적" if self.admin_kill_pending == "enemy" else "아군"), 19, DMG, bold=True)
             self.txt(x + 16, y + 48, "아군의 불사·부활 효과는 정상 발동합니다. ESC 취소", 13, MUT, mono=True)
             return
 
