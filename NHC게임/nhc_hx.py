@@ -384,16 +384,13 @@ class HiddenMixin:
         if h["vk_turn"]:
             e.plans.append(dict(type="hx_skill", kind="sword", target=None))
             return
+        if h["fused"]:
+            if e.hx_hold == 0 and e.sp >= 3:        # 버티기 — 지령처럼 즉시 발동, 행동 횟수를 쓰지 않는다
+                e.sp -= 3
+                self.hx_apply_hold(e)
+            return                                   # 융합 중에는 공격하지 않는다 (뒤틀린 검만 사용)
         n = self.hx_actions(e)
         for _ in range(n):
-            if h["fused"]:
-                hold_planned = any(p.get("kind") == "hold" for p in e.plans)
-                if e.hx_hold == 0 and not hold_planned and e.sp >= 3:
-                    e.sp -= 3
-                    e.plans.append(dict(type="hx_skill", kind="hold", target=e.id))
-                else:
-                    e.plans.append(self.hx_normal(e, allies))
-                continue
             hands = [h["L"], h["R"]]
             able = [x for x in hands if x.hp > HX_FUSE_HP]
             opts = []
@@ -424,6 +421,12 @@ class HiddenMixin:
                 e.plans.append(dict(type="hx_skill", kind=kind, target=random.choice(pool).id))
 
     # ---------------- 실행 ----------------
+    def hx_apply_hold(self, u):
+        u.hx_hold = 3
+        self.log("%s: [버티기] — 앞으로 오는 3회의 공격에 방어행동을 취한다." % u.name, HX_TEAL)
+        self.fx_flash(u.id, HX_TEAL)
+        self.fx_number(u.id, "버티기", HX_TEAL, 20, dy=-20)
+
     def hx_execute(self, u, plan, done):
         k = plan["kind"]
         if k in HX_CMD:
@@ -431,10 +434,7 @@ class HiddenMixin:
         elif k == "rep":
             self.hx_do_rep(u, plan, done)
         elif k == "hold":
-            u.hx_hold = 3
-            self.log("%s: [버티기] — 앞으로 오는 3회의 공격에 방어행동을 취한다." % u.name, HX_TEAL)
-            self.fx_flash(u.id, HX_TEAL)
-            self.fx_number(u.id, "버티기", HX_TEAL, 20, dy=-20)
+            self.hx_apply_hold(u)
             self.schedule(600, done)
         elif k == "sword":
             self.hx_do_sword(u, done)

@@ -98,8 +98,7 @@ class DisFxMixin:
         hx0, hy0 = sx + d * 58, sy + 34
         hold, swing = 0.55, 0.3
         dur = hold + swing + 0.1
-        halo = cv.create_arc(hx0 - 60, hy0 - 170, hx0 + 60, hy0 - 30, start=0, extent=359,
-                             outline=DIS_C, style="arc", width=3, tags="fx")
+        halo = cv.create_oval(hx0 - 60, hy0 - 170, hx0 + 60, hy0 - 30, outline=DIS_C, width=3, tags="fx")
 
         def up(p, e):
             t_ = p * dur

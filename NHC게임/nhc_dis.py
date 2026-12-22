@@ -13,6 +13,10 @@ class DisMixin(DisFxMixin):
         u.sp = min(u.sp, u.max_sp)
         return dict(emo=1, cmds=[], cmd_round=-9, cmd_prev=-9, cmd_plan=None, debt=0)
 
+    def dis_roll(self, u):
+        w = u.wp
+        w["cmds"] = random.sample(["c1", "c2", "c3", "c4"], 2 if w["emo"] >= DIS_EMO_MAX else 1)
+
     def dis_twisted(self, u):
         return self.is_wp(u, "wp_dis") and u.wp.get("emo", 1) >= DIS_EMO_MAX
 
@@ -42,7 +46,7 @@ class DisMixin(DisFxMixin):
                 u.hp = min(u.max_hp, u.hp + 5)
                 self.fx_number(u.id, "+5", HEAL, 16, dy=-14)
             w["open"] = False
-            w["cmds"] = random.sample(["c1", "c2", "c3", "c4"], 2 if w["emo"] >= DIS_EMO_MAX else 1)
+            self.dis_roll(u)
 
     def dis_atk_bonus(self, u):
         return 5 if self.dis_twisted(u) else 0
@@ -94,6 +98,8 @@ class DisMixin(DisFxMixin):
     # ---------------- 지령 (선택 UI) ----------------
     def dis_cmd_list(self, u):
         w = u.wp
+        if not w["cmds"] or (w["emo"] >= DIS_EMO_MAX and len(w["cmds"]) < 2):
+            self.dis_roll(u)
         return list(w["cmds"]) + (["sword", "force"] if self.dis_twisted(u) else [])
 
     def dis_cmd_buttons(self, u, x, y, w):
@@ -113,8 +119,14 @@ class DisMixin(DisFxMixin):
             self.txt(bx, y + 14, "지령 — %d턴 뒤 사용 가능" % wait, 12, MUT, mono=True, anchor="ne")
             return
         self.hbtn(bx, y + 8, None, 24, "지령 ▲" if ww.get("open") else "지령", self.dis_toggle_cmd, DIS_C, anchor="ne")
-        if not ww.get("open"):
+        if ww.get("open"):
+            self._dis_popup = (u, x, y, w)
+
+    def dis_cmd_popup(self):
+        if not self.__dict__.get("_dis_popup"):
             return
+        u, x, y, w = self._dis_popup
+        self._dis_popup = None
         keys = self.dis_cmd_list(u)
         gap, ph = 10, 70
         py = y - ph - 8

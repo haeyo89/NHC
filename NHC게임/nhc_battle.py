@@ -4607,6 +4607,8 @@ class NHCBattle(GachaMixin, LibraryMixin, WorkshopMixin, AdminMixin, AdminAspect
         self.render_enemy_arrows()
         self.render_panel()
         self.render_log()
+        self._dis_popup = self.__dict__.get("_dis_popup") if self.state == "plan" else None
+        self.dis_cmd_popup()
         self.render_tooltip()
         self.render_augment()
         self.render_overlay()
